@@ -40,6 +40,7 @@ public class QuickSearchDialog extends BaseDialog {
     private TextView jyCount;
     private View jyLoading;
     private String jyQuery = "";
+    private String jyFallbackPic = "";
     private boolean jyPhone = true;
     private final List<Movie.Video> jyRaw = new ArrayList<>();
     private final Handler jyHandler = new Handler(Looper.getMainLooper());
@@ -123,6 +124,14 @@ public class QuickSearchDialog extends BaseDialog {
         }
         if (jyCount != null) {
             jyCount.setText("正在其他片源里搜索…");
+        }
+    }
+
+    /** 聚映：专辑页封面地址，结果行没有 pic 时用它填充 */
+    public void setJyFallbackPic(String pic) {
+        this.jyFallbackPic = pic == null ? "" : pic;
+        if (searchAdapter != null) {
+            searchAdapter.setJyFallbackPic(jyFallbackPic);
         }
     }
 
@@ -247,6 +256,7 @@ public class QuickSearchDialog extends BaseDialog {
         if (closeBtn != null) closeBtn.setOnClickListener(dismissClick);
         mGridView = findViewById(R.id.mGridView);
         searchAdapter = new QuickSearchAdapter(jyPhone);
+        searchAdapter.setJyFallbackPic(jyFallbackPic);
         mGridView.setHasFixedSize(true);
         // lite
         mGridView.setLayoutManager(new V7LinearLayoutManager(getContext(), 1, false));

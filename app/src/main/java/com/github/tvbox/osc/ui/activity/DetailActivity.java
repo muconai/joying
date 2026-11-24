@@ -412,6 +412,7 @@ public class DetailActivity extends BaseActivity {
             public void onClick(View v) {
                 startQuickSearch();
                 QuickSearchDialog quickSearchDialog = new QuickSearchDialog(DetailActivity.this);
+                quickSearchDialog.setJyFallbackPic(mVideo == null ? "" : mVideo.pic);
                 EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_QUICK_SEARCH, quickSearchData));
                 EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_QUICK_SEARCH_WORD, quickSearchWord));
                 quickSearchDialog.show();

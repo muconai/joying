@@ -5,6 +5,7 @@ import com.chad.library.adapter.base.BaseViewHolder;
 import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.api.ApiConfig;
 import com.github.tvbox.osc.bean.Movie;
+import com.github.tvbox.osc.util.ImgUtil;
 
 import java.util.ArrayList;
 
@@ -15,6 +16,8 @@ import java.util.ArrayList;
  */
 public class QuickSearchAdapter extends BaseQuickAdapter<Movie.Video, BaseViewHolder> {
     private boolean jyStyle = false;
+    /** 聚映：专辑页已取到的封面，用于结果行缺图时兜底 */
+    private String jyFallbackPic = "";
 
     public QuickSearchAdapter() {
         super(R.layout.item_quick_search_lite, new ArrayList<>());
@@ -23,6 +26,10 @@ public class QuickSearchAdapter extends BaseQuickAdapter<Movie.Video, BaseViewHo
     public QuickSearchAdapter(boolean jyPhone) {
         super(jyPhone ? R.layout.item_quick_search_jy : R.layout.item_quick_search_lite, new ArrayList<>());
         this.jyStyle = jyPhone;
+    }
+
+    public void setJyFallbackPic(String pic) {
+        this.jyFallbackPic = pic == null ? "" : pic;
     }
 
     @Override
@@ -42,6 +49,18 @@ public class QuickSearchAdapter extends BaseQuickAdapter<Movie.Video, BaseViewHo
                 sub.append(" · ").append(item.note);
             }
             helper.setText(R.id.jySub, sub.toString());
+            android.widget.ImageView thumb = helper.getView(R.id.jySrcThumb);
+            String pic = item.pic;
+            if (pic == null || pic.isEmpty()) {
+                pic = jyFallbackPic;
+            }
+            if (thumb != null) {
+                if (pic == null || pic.isEmpty()) {
+                    thumb.setImageResource(R.drawable.img_loading_placeholder);
+                } else {
+                    ImgUtil.load(pic, thumb, 6);
+                }
+            }
             return;
         }
         // lite
