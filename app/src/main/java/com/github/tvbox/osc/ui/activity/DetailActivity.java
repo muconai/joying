@@ -633,7 +633,7 @@ public class DetailActivity extends BaseActivity {
                 llPlayerFragmentContainer.setVisibility(View.VISIBLE);
                 llPlayerFragmentContainerBlock.setVisibility(View.GONE);
                 ivThumb.setVisibility(View.GONE);
-                jySetPlayerBackVisible(false);
+                jyBigBackVisible(false);
             }
             preFlag = vodInfo.playFlag;
             Bundle bundle = new Bundle();
@@ -1515,6 +1515,7 @@ public class DetailActivity extends BaseActivity {
         jyApplyLandscapeUi(true);
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         jyApplyImmersive(true);
+        jyBigBackVisible(false);
         View cover = findViewById(R.id.jyCoverFrame);
         if (cover != null) {
             cover.postDelayed(new Runnable() {
@@ -1526,7 +1527,6 @@ public class DetailActivity extends BaseActivity {
                 }
             }, 320);
         }
-        jySetPlayerBackVisible(true);
         if (playFragment != null && playFragment.getVodController() != null) {
             playFragment.getVodController().show();
         }
@@ -1539,7 +1539,7 @@ public class DetailActivity extends BaseActivity {
         }
         jyLandscape = false;
         jyApplyLandscapeUi(false);
-        jySetPlayerBackVisible(false);
+        jyBigBackVisible(false);
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         jyApplyImmersive(false);
     }
@@ -1577,13 +1577,16 @@ public class DetailActivity extends BaseActivity {
         if (series != null) series.setVisibility(landscape ? View.GONE : View.VISIBLE);
     }
 
-    private void jySetPlayerBackVisible(boolean visible) {
-        try {
-            if (playFragment != null && playFragment.getVodController() != null) {
-                playFragment.getVodController().setJyBackVisible(visible);
-            }
-        } catch (Throwable ignored) {
+    /** 聚映 0.1.41：大返回只在“没有播放”或“播放失败”时出现，正常播放只保留控件里的小返回 */
+    public void jyBigBackVisible(boolean visible) {
+        View back = findViewById(R.id.jyDetailBack);
+        if (back != null) {
+            back.setVisibility(visible ? View.VISIBLE : View.GONE);
         }
+    }
+
+    public void jyOnPlayError() {
+        jyBigBackVisible(true);
     }
 
     private void jyApplyImmersive(boolean immersive) {

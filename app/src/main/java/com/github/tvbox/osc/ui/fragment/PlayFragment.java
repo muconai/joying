@@ -328,6 +328,12 @@ public class PlayFragment extends BaseLazyFragment {
 
             @Override
             public void errReplay() {
+                try {
+                    if (getActivity() instanceof com.github.tvbox.osc.ui.activity.DetailActivity) {
+                        ((com.github.tvbox.osc.ui.activity.DetailActivity) getActivity()).jyOnPlayError();
+                    }
+                } catch (Throwable ignored) {
+                }
                 errorWithRetry("视频播放出错", false);
             }
 
