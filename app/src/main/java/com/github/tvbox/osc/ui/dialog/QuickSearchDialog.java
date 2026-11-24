@@ -3,8 +3,6 @@ package com.github.tvbox.osc.ui.dialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.view.View;
-import android.os.Handler;
-import android.os.Looper;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
@@ -16,6 +14,7 @@ import com.github.tvbox.osc.bean.Movie;
 import com.github.tvbox.osc.event.RefreshEvent;
 import com.github.tvbox.osc.ui.adapter.QuickSearchAdapter;
 import com.github.tvbox.osc.ui.adapter.SearchWordAdapter;
+import com.github.tvbox.osc.util.JyNameMatch;
 import com.github.tvbox.osc.util.ScreenUtils;
 import com.owen.tvrecyclerview.widget.TvRecyclerView;
 import com.owen.tvrecyclerview.widget.V7LinearLayoutManager;
@@ -42,14 +41,7 @@ public class QuickSearchDialog extends BaseDialog {
     private String jyQuery = "";
     private String jyFallbackPic = "";
     private boolean jyPhone = true;
-    private final List<Movie.Video> jyRaw = new ArrayList<>();
-    private final Handler jyHandler = new Handler(Looper.getMainLooper());
-    private final Runnable jyRender = new Runnable() {
-        @Override
-        public void run() {
-            jyRenderList();
-        }
-    };
+    private final java.util.Set<String> jyShown = new java.util.HashSet<>();
 
     @Override
     public void show() {
@@ -90,14 +82,8 @@ public class QuickSearchDialog extends BaseDialog {
         if (event.type == RefreshEvent.TYPE_QUICK_SEARCH) {
             if (event.obj != null) {
                 List<Movie.Video> data = (List<Movie.Video>) event.obj;
-                // 多源分批返回：先累积，静默 500ms 再统一过滤渲染，避免数字来回跳
-                for (Movie.Video v : data) {
-                    if (v != null) {
-                        jyRaw.add(v);
-                    }
-                }
-                jyHandler.removeCallbacks(jyRender);
-                jyHandler.postDelayed(jyRender, 500);
+                // 多源分批返回：只往列表末尾追加，不整表重绘（整表重绘会重绑所有行、封面闪一下）
+                jyAppendBatch(data);
             }
         } else if (event.type == RefreshEvent.TYPE_QUICK_SEARCH_WORD) {
             if (event.obj != null) {
@@ -111,8 +97,7 @@ public class QuickSearchDialog extends BaseDialog {
     }
 
     private void jyResetState() {
-        jyRaw.clear();
-        jyHandler.removeCallbacks(jyRender);
+        jyShown.clear();
         if (searchAdapter != null) {
             searchAdapter.setNewData(new ArrayList<Movie.Video>());
         }
@@ -135,89 +120,38 @@ public class QuickSearchDialog extends BaseDialog {
         }
     }
 
-    private void jyRenderList() {
-        List<Movie.Video> filtered = jyFilter(jyRaw);
-        if (searchAdapter != null) {
-            searchAdapter.setNewData(filtered);
+    /**
+     * 聚映：逐批追加。之前每来一批结果就 setNewData(过滤后的整表)，所有行重新绑定，
+     * 封面重新走 placeholder → 持续闪烁，行数还会来回跳；改成只插入本批新行。
+     */
+    private void jyAppendBatch(List<Movie.Video> data) {
+        if (data == null || data.isEmpty() || searchAdapter == null) return;
+        String[] tk = JyNameMatch.tokens(jyQuery);
+        final List<Movie.Video> fresh = new ArrayList<>();
+        for (Movie.Video v : data) {
+            if (v == null || v.name == null) continue;
+            int score = JyNameMatch.score(v.name, tk);
+            if (score <= 0 && !jyQuery.isEmpty()) continue;
+            String key = JyNameMatch.norm(v.name) + "|" + v.sourceKey;
+            if (!jyShown.add(key)) continue;
+            fresh.add(v);
+            if (searchAdapter.getData().size() + fresh.size() >= 60) break;
         }
+        if (fresh.isEmpty()) return;
+        java.util.Collections.sort(fresh, new java.util.Comparator<Movie.Video>() {
+            @Override
+            public int compare(Movie.Video a, Movie.Video b) {
+                return Integer.compare(JyNameMatch.score(b.name, tk), JyNameMatch.score(a.name, tk));
+            }
+        });
+        searchAdapter.addData(fresh);
         if (jyLoading != null) {
             jyLoading.setVisibility(View.GONE);
         }
         if (mGridView != null) {
-            mGridView.setVisibility(filtered.isEmpty() ? View.GONE : View.VISIBLE);
+            mGridView.setVisibility(View.VISIBLE);
         }
         jyUpdateCount();
-    }
-
-    private String jyNorm(String s) {
-        if (s == null) return "";
-        return s.replaceAll("[^\\p{IsHan}a-zA-Z0-9]", "").toLowerCase();
-    }
-
-    /** 精准匹配：主标题 + 季/期号双维度打分，取分数最高的一批；同片名同来源去重 */
-    private List<Movie.Video> jyFilter(List<Movie.Video> data) {
-        List<Movie.Video> out = new ArrayList<>();
-        if (data == null || data.isEmpty()) {
-            return out;
-        }
-        String q = jyNorm(jyQuery);
-        if (q.isEmpty()) {
-            // 没有关键词就按返回顺序取前 30 条
-            Set<String> seen0 = new HashSet<>();
-            for (Movie.Video v : data) {
-                if (v != null && v.name != null && seen0.add(v.name + "|" + v.sourceKey)) {
-                    out.add(v);
-                }
-                if (out.size() >= 30) break;
-            }
-            return out;
-        }
-        List<String> tokens = new ArrayList<>();
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("第([一二三四五六七八九十0-9]+)(季|期|集|部|话)").matcher(q);
-        String main = q;
-        String ep = "";
-        if (m.find()) {
-            main = q.substring(0, m.start()) + q.substring(m.end());
-            ep = m.group(1);
-        }
-        if (main.length() >= 2) tokens.add(main);
-        if (!ep.isEmpty() && ep.length() <= 2) tokens.add(ep);
-        if (tokens.isEmpty()) tokens.add(q);
-        final List<Integer> scores = new ArrayList<>();
-        final List<Movie.Video> ranked = new ArrayList<>();
-        Set<String> seen = new HashSet<>();
-        int maxScore = 0;
-        for (Movie.Video v : data) {
-            if (v == null || v.name == null) continue;
-            String n = jyNorm(v.name);
-            int score = 0;
-            for (String t : tokens) {
-                if (n.contains(t)) {
-                    score += Math.min(t.length(), 12);
-                }
-            }
-            if (score <= 0) continue;
-            if (!seen.add(v.name + "|" + v.sourceKey)) continue;
-            ranked.add(v);
-            scores.add(score);
-            if (score > maxScore) maxScore = score;
-        }
-        if (ranked.isEmpty()) {
-            return out;
-        }
-        final int best = maxScore;
-        for (int i = 0; i < ranked.size(); i++) {
-            if (scores.get(i) >= Math.max(2, best * 0.6f)) {
-                out.add(ranked.get(i));
-            }
-        }
-        if (out.isEmpty()) {
-            out.add(ranked.get(0));
-        }
-        if (out.size() > 20) {
-            out = new ArrayList<>(out.subList(0, 20));
-        }
-        return out;
     }
 
     private void jyUpdateCount() {

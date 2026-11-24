@@ -7,8 +7,6 @@ import android.content.Intent;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -125,14 +123,7 @@ public class SearchActivity extends BaseActivity {
     private String jyQuery = "";
     /** 聚映：真正发给源站的关键词（去掉季/期后的主标题，源站更容易命中） */
     private String jySourceKey = "";
-    private final List<Movie.Video> jyRaw = new ArrayList<>();
-    private final Handler jyHandler = new Handler(Looper.getMainLooper());
-    private final Runnable jyRenderRun = new Runnable() {
-        @Override
-        public void run() {
-            jyRenderResults();
-        }
-    };
+    private final java.util.Set<String> jyShown = new java.util.HashSet<>();
 
     private TextView tHotSearchText;
     private static ArrayList<String> hots = new ArrayList<>();
@@ -759,8 +750,7 @@ public class SearchActivity extends BaseActivity {
         this.jyQuery = title == null ? "" : title;
         String[] tk = JyNameMatch.tokens(jyQuery);
         this.jySourceKey = (tk[0] != null && tk[0].length() >= 2) ? tk[0] : jyQuery;
-        jyRaw.clear();
-        jyHandler.removeCallbacks(jyRenderRun);
+        jyShown.clear();
         com.github.tvbox.osc.util.JoyingLog.log("搜索", "开始「" + title + "」发源关键词=「" + jySourceKey + "」范围=" + (TextUtils.isEmpty(sKey) ? "全局" : sKey));
         mGridView.setVisibility(View.GONE);
         searchAdapter.setNewData(new ArrayList<>());
@@ -830,20 +820,12 @@ public class SearchActivity extends BaseActivity {
 
     private void searchData(AbsXml absXml) {
         if (absXml != null && absXml.movie != null && absXml.movie.videoList != null && absXml.movie.videoList.size() > 0) {
-            for (Movie.Video video : absXml.movie.videoList) {
-                if (video != null && video.name != null) {
-                    jyRaw.add(video);
-                }
-            }
-            // 多源陆续返回时不要每次 setNewData 打乱列表，静默 400ms 再统一排序渲染
-            jyHandler.removeCallbacks(jyRenderRun);
-            jyHandler.postDelayed(jyRenderRun, 400);
+            jyAppendBatch(absXml.movie.videoList);
         }
 
         int count = allRunCount.decrementAndGet();
         if (count <= 0) {
-            jyHandler.removeCallbacks(jyRenderRun);
-            jyRenderResults();
+            jyUpdateResultCount();
             if (searchAdapter.getData().size() <= 0) {
                 if (jyResultCount != null) jyResultCount.setVisibility(View.GONE);
                 showEmpty();
@@ -852,22 +834,47 @@ public class SearchActivity extends BaseActivity {
         }
     }
 
-    /** 聚映：按片名打分排序后逐条列出（同名同源去重，最多 100 条） */
-    private void jyRenderResults() {
-        List<Movie.Video> list = JyNameMatch.rank(jyRaw, jyQuery, 100);
-        if (list.isEmpty()) {
-            return;
+    /**
+     * 聚映：逐批「只追加」，不再整表 setNewData。
+     * 之前每次结果到达都重新排序重绘，所有行被重新绑定，封面走一遍占位图 → 闪一下；
+     * 现在本批按分排序后直接 notifyItemRangeInserted 追加到末尾，已有行不重绑，列表不会跳也不会闪。
+     */
+    private void jyAppendBatch(List<Movie.Video> videos) {
+        final String[] tk = JyNameMatch.tokens(jyQuery);
+        final List<Movie.Video> fresh = new ArrayList<>();
+        for (Movie.Video v : videos) {
+            if (v == null || v.name == null) continue;
+            int score = JyNameMatch.score(v.name, tk);
+            if (score <= 0 && !jyQuery.isEmpty()) continue;
+            String key = JyNameMatch.norm(v.name) + "|" + v.sourceKey;
+            if (!jyShown.add(key)) continue;
+            fresh.add(v);
         }
-        searchAdapter.setNewData(list);
-        if (jyResultCount != null) {
-            jyResultCount.setVisibility(View.VISIBLE);
-            jyResultCount.setText("为你找到 " + list.size() + " 个片源 · 按精准度排序");
-        }
+        if (fresh.isEmpty()) return;
+        java.util.Collections.sort(fresh, new java.util.Comparator<Movie.Video>() {
+            @Override
+            public int compare(Movie.Video a, Movie.Video b) {
+                return Integer.compare(JyNameMatch.score(b.name, tk), JyNameMatch.score(a.name, tk));
+            }
+        });
+        searchAdapter.addData(fresh);
         showSuccess();
         tv_history.setVisibility(View.GONE);
         searchTips.setVisibility(View.GONE);
         llWord.setVisibility(View.GONE);
         mGridView.setVisibility(View.VISIBLE);
+        jyUpdateResultCount();
+    }
+
+    private void jyUpdateResultCount() {
+        if (jyResultCount == null) return;
+        int n = searchAdapter == null ? 0 : searchAdapter.getData().size();
+        if (n <= 0) {
+            jyResultCount.setVisibility(View.GONE);
+            return;
+        }
+        jyResultCount.setVisibility(View.VISIBLE);
+        jyResultCount.setText("为你找到 " + n + " 个片源");
     }
 
     private void cancel() {

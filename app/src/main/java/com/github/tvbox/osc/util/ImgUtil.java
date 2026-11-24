@@ -155,8 +155,16 @@ public class ImgUtil {
     public static void load(String url, ImageView view, int roundingRadius, int newWidth, int newHeight) {
         view.setScaleType(ImageView.ScaleType.CENTER);
         if (TextUtils.isEmpty(url)) {
+            view.setTag(R.id.jy_pic_tag, null);
             view.setImageResource(R.drawable.img_loading_placeholder);
         } else {
+            // 同一张图已经在这块 ImageView 上显示着，就不要再走一次 placeholder，否则列表刷新会白闪一下
+            Object loadingUrl = getUrl(url);
+            Object shown = view.getTag(R.id.jy_pic_tag);
+            if (shown != null && shown.equals(loadingUrl) && view.getDrawable() != null) {
+                return;
+            }
+            view.setTag(R.id.jy_pic_tag, loadingUrl);
             if (roundingRadius == 0) roundingRadius = 1;
             RequestOptions requestOptions = new RequestOptions()
                 .format(DecodeFormat.PREFER_RGB_565)

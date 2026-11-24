@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 聚映：ImageView 记录当前已加载的图片地址，避免重复绑定导致封面闪一下 -->
+    <item name="jy_pic_tag" type="id" />
+</resources>
