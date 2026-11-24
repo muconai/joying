@@ -1531,17 +1531,15 @@ public class DetailActivity extends BaseActivity {
 
     private void jyApplyLandscapeUi(boolean landscape) {
         View cover = findViewById(R.id.jyCoverFrame);
-        View header = findViewById(R.id.jyHeader);
         View info = findViewById(R.id.jyInfoBlock);
         View intro = findViewById(R.id.jyIntroCard);
         View series = findViewById(R.id.jySeriesCard);
         if (cover != null) {
-            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) cover.getLayoutParams();
+            // 封面父容器是 LinearLayout，必须用 LinearLayout.LayoutParams（0.1.38 崩溃点）
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) cover.getLayoutParams();
             lp.height = landscape ? ViewGroup.LayoutParams.MATCH_PARENT : Math.round(250 * getResources().getDisplayMetrics().density);
             cover.setLayoutParams(lp);
-            cover.setBackgroundResource(landscape ? 0 : R.drawable.jy_cover_round);
         }
-        if (header != null) header.setVisibility(landscape ? View.GONE : View.VISIBLE);
         if (info != null) info.setVisibility(landscape ? View.GONE : View.VISIBLE);
         if (intro != null) intro.setVisibility(landscape ? View.GONE : View.VISIBLE);
         if (series != null) series.setVisibility(landscape ? View.GONE : View.VISIBLE);

@@ -39,6 +39,11 @@ public class JoyingLogActivity extends BaseActivity {
         findViewById(R.id.jyLogCopy).setOnClickListener(v -> copyAll());
         findViewById(R.id.jyLogShare).setOnClickListener(v -> shareFile());
         findViewById(R.id.jyLogShareTop).setOnClickListener(v -> shareFile());
+        findViewById(R.id.jyLogClear).setOnClickListener(v -> {
+            JoyingLog.clear(this);
+            refresh();
+            Toast.makeText(this, "运行记录已清除，继续记录中", Toast.LENGTH_SHORT).show();
+        });
         findViewById(R.id.jyLogRefresh).setOnClickListener(v -> {
             JoyingLog.log("诊断", "手动刷新日志页");
             refresh();

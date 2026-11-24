@@ -22,32 +22,12 @@
             android:orientation="vertical"
             android:paddingBottom="20dp">
 
-            <!-- 顶部返回条（不压封面） -->
-            <FrameLayout
-                android:id="@+id/jyHeader"
-                android:layout_width="match_parent"
-                android:layout_height="46dp"
-                android:background="@color/jy_bg_bottom">
-
-                <ImageView
-                    android:id="@+id/jyDetailBack"
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
-                    android:layout_gravity="center_vertical|left"
-                    android:layout_marginLeft="12dp"
-                    android:background="@drawable/jy_circle_white"
-                    android:contentDescription="返回"
-                    android:padding="9dp"
-                    android:src="@drawable/jy_ic_back" />
-            </FrameLayout>
-
             <!-- 封面 / 播放区 -->
             <FrameLayout
                 android:id="@+id/jyCoverFrame"
                 android:layout_width="match_parent"
                 android:layout_height="250dp"
-                android:background="@drawable/jy_cover_round"
-                android:clipToOutline="true">
+                android:background="@color/jy_bg_bottom">
 
                 <ImageView
                     android:id="@+id/ivThumb"
@@ -67,6 +47,17 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/jyDetailBack"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="top|left"
+                    android:layout_marginLeft="12dp"
+                    android:layout_marginTop="12dp"
+                    android:contentDescription="返回"
+                    android:padding="8dp"
+                    android:src="@drawable/jy_ic_back_white" />
 
                 <LinearLayout
                     android:id="@+id/previewPlayerBlock"

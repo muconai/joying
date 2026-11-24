@@ -24,7 +24,9 @@ import org.greenrobot.eventbus.ThreadMode;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class QuickSearchDialog extends BaseDialog {
     private SearchWordAdapter searchWordAdapter;
@@ -32,11 +34,14 @@ public class QuickSearchDialog extends BaseDialog {
     private TvRecyclerView mGridView;
     private TvRecyclerView mGridViewWord;
     private TextView jyCount;
+    private View jyLoading;
+    private String jyQuery = "";
     private boolean jyPhone = true;
 
     @Override
     public void show() {
         super.show();
+        jyResetState();
         try {
             int screenW = getContext().getResources().getDisplayMetrics().widthPixels;
             int screenH = getContext().getResources().getDisplayMetrics().heightPixels;
@@ -44,6 +49,16 @@ public class QuickSearchDialog extends BaseDialog {
             int h = Math.min((int) (560 * getContext().getResources().getDisplayMetrics().density),
                     (int) (screenH * 0.78f));
             getWindow().setLayout(w, h);
+            if (mGridView != null) {
+                mGridView.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (searchAdapter != null) {
+                            searchAdapter.notifyDataSetChanged();
+                        }
+                    }
+                });
+            }
         } catch (Throwable th) {
             th.printStackTrace();
         }
@@ -62,15 +77,104 @@ public class QuickSearchDialog extends BaseDialog {
         if (event.type == RefreshEvent.TYPE_QUICK_SEARCH) {
             if (event.obj != null) {
                 List<Movie.Video> data = (List<Movie.Video>) event.obj;
-                searchAdapter.addData(data);
+                List<Movie.Video> filtered = jyFilter(data);
+                searchAdapter.setNewData(filtered);
+                if (jyLoading != null) {
+                    jyLoading.setVisibility(View.GONE);
+                }
+                if (mGridView != null) {
+                    mGridView.setVisibility(filtered.isEmpty() ? View.GONE : View.VISIBLE);
+                }
                 jyUpdateCount();
             }
         } else if (event.type == RefreshEvent.TYPE_QUICK_SEARCH_WORD) {
             if (event.obj != null) {
                 List<String> data = (List<String>) event.obj;
                 searchWordAdapter.setNewData(data);
+                if (data != null && !data.isEmpty()) {
+                    jyQuery = data.get(0);
+                }
             }
         }
+    }
+
+    private void jyResetState() {
+        if (searchAdapter != null) {
+            searchAdapter.setNewData(new ArrayList<Movie.Video>());
+        }
+        if (jyLoading != null) {
+            jyLoading.setVisibility(View.VISIBLE);
+        }
+        if (mGridView != null) {
+            mGridView.setVisibility(View.GONE);
+        }
+        if (jyCount != null) {
+            jyCount.setText("正在其他片源里搜索…");
+        }
+    }
+
+    /** 精准匹配：片名需命中全部关键词；都在一个都没命中时，取命中率最高的一批；同片名同来源去重 */
+    private List<Movie.Video> jyFilter(List<Movie.Video> data) {
+        List<Movie.Video> out = new ArrayList<>();
+        if (data == null || data.isEmpty()) {
+            return out;
+        }
+        List<String> tokens = new ArrayList<>();
+        if (jyQuery != null) {
+            for (String t : jyQuery.split("[\\s，,。·、|｜/()（）\\[\\]【】]+")) {
+                if (!t.isEmpty()) {
+                    tokens.add(t);
+                }
+            }
+        }
+        if (tokens.isEmpty()) {
+            return data;
+        }
+        Set<String> seen = new HashSet<>();
+        for (Movie.Video v : data) {
+            if (v == null || v.name == null) {
+                continue;
+            }
+            int hit = 0;
+            for (String t : tokens) {
+                if (v.name.replaceAll("\\s", "").contains(t)) {
+                    hit++;
+                }
+            }
+            if (hit < tokens.size()) {
+                continue;
+            }
+            String key = v.name + "|" + v.sourceKey;
+            if (!seen.add(key)) {
+                continue;
+            }
+            out.add(v);
+        }
+        if (out.isEmpty()) {
+            // 没有全命中的，退回命中率最高的一批，避免“搜不到”
+            int best = 0;
+            for (Movie.Video v : data) {
+                if (v == null || v.name == null) continue;
+                int hit = 0;
+                for (String t : tokens) {
+                    if (v.name.contains(t)) hit++;
+                }
+                if (hit > best) best = hit;
+            }
+            if (best > 0) {
+                for (Movie.Video v : data) {
+                    if (v == null || v.name == null) continue;
+                    int hit = 0;
+                    for (String t : tokens) {
+                        if (v.name.contains(t)) hit++;
+                    }
+                    if (hit == best && seen.add(v.name + "|" + v.sourceKey)) {
+                        out.add(v);
+                    }
+                }
+            }
+        }
+        return out;
     }
 
     private void jyUpdateCount() {
@@ -80,8 +184,9 @@ public class QuickSearchDialog extends BaseDialog {
         int n = searchAdapter == null ? 0 : searchAdapter.getData().size();
         if (n == 0) {
             jyCount.setText("没有找到其他片源");
+            if (jyLoading != null) jyLoading.setVisibility(View.GONE);
         } else {
-            jyCount.setText("为你找到 " + n + " 个相关资源");
+            jyCount.setText("为你找到 " + n + " 个精准匹配的片源");
         }
     }
 
@@ -95,6 +200,7 @@ public class QuickSearchDialog extends BaseDialog {
         });
         jyPhone = !ScreenUtils.isTv(context);
         jyCount = findViewById(R.id.jyQSCount);
+        jyLoading = findViewById(R.id.jyQSLoading);
         View close = findViewById(R.id.jyQSClose);
         View closeBtn = findViewById(R.id.jyQSCloseBtn);
         View.OnClickListener dismissClick = new View.OnClickListener() {
@@ -122,7 +228,7 @@ public class QuickSearchDialog extends BaseDialog {
             }
         });
         searchAdapter.setNewData(new ArrayList<>());
-        jyUpdateCount();
+        jyResetState();
         searchWordAdapter = new SearchWordAdapter(jyPhone);
         mGridViewWord = findViewById(R.id.mGridViewWord);
         mGridViewWord.setAdapter(searchWordAdapter);

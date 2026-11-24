@@ -263,6 +263,10 @@ public class JoyingLog {
             synchronized (MEM) {
                 MEM.clear();
             }
+            lastError = null;
+            writeOkCount = 0;
+            writeFailCount = 0;
+            append("INFO ", "诊断", "运行记录已清空，继续记录");
         }
     }
 
