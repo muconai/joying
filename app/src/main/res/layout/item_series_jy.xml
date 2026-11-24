@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="52dp">
+
+    <LinearLayout
+        android:id="@+id/jySeriesCell"
+        android:layout_width="wrap_content"
+        android:layout_height="52dp"
+        android:background="@drawable/jy_ep_off"
+        android:gravity="center"
+        android:minWidth="72dp"
+        android:orientation="vertical"
+        android:paddingLeft="10dp"
+        android:paddingRight="10dp">
+
+        <TextView
+            android:id="@+id/tvSeries"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="#FF2E2119"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tvSeriesPlaying"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
+            android:text="正在播放"
+            android:textColor="#FFFF5A2C"
+            android:textSize="9sp"
+            android:visibility="gone" />
+    </LinearLayout>
+</FrameLayout>

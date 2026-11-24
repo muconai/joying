@@ -3,6 +3,8 @@ package com.github.tvbox.osc.ui.dialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 
@@ -12,6 +14,7 @@ import com.github.tvbox.osc.bean.Movie;
 import com.github.tvbox.osc.event.RefreshEvent;
 import com.github.tvbox.osc.ui.adapter.QuickSearchAdapter;
 import com.github.tvbox.osc.ui.adapter.SearchWordAdapter;
+import com.github.tvbox.osc.util.ScreenUtils;
 import com.owen.tvrecyclerview.widget.TvRecyclerView;
 import com.owen.tvrecyclerview.widget.V7LinearLayoutManager;
 
@@ -28,10 +31,27 @@ public class QuickSearchDialog extends BaseDialog {
     private QuickSearchAdapter searchAdapter;
     private TvRecyclerView mGridView;
     private TvRecyclerView mGridViewWord;
+    private TextView jyCount;
+    private boolean jyPhone = true;
+
+    @Override
+    public void show() {
+        super.show();
+        try {
+            int screenW = getContext().getResources().getDisplayMetrics().widthPixels;
+            int screenH = getContext().getResources().getDisplayMetrics().heightPixels;
+            int w = screenW - (int) (32 * getContext().getResources().getDisplayMetrics().density);
+            int h = Math.min((int) (560 * getContext().getResources().getDisplayMetrics().density),
+                    (int) (screenH * 0.78f));
+            getWindow().setLayout(w, h);
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
 
     public QuickSearchDialog(@NonNull @NotNull Context context) {
         super(context, R.style.CustomDialogStyleDim);
-        setCanceledOnTouchOutside(false);
+        setCanceledOnTouchOutside(true);
         setCancelable(true);
         setContentView(R.layout.dialog_quick_search);
         init(context);
@@ -43,12 +63,25 @@ public class QuickSearchDialog extends BaseDialog {
             if (event.obj != null) {
                 List<Movie.Video> data = (List<Movie.Video>) event.obj;
                 searchAdapter.addData(data);
+                jyUpdateCount();
             }
         } else if (event.type == RefreshEvent.TYPE_QUICK_SEARCH_WORD) {
             if (event.obj != null) {
                 List<String> data = (List<String>) event.obj;
                 searchWordAdapter.setNewData(data);
             }
+        }
+    }
+
+    private void jyUpdateCount() {
+        if (jyCount == null) {
+            return;
+        }
+        int n = searchAdapter == null ? 0 : searchAdapter.getData().size();
+        if (n == 0) {
+            jyCount.setText("没有找到其他片源");
+        } else {
+            jyCount.setText("为你找到 " + n + " 个相关资源");
         }
     }
 
@@ -60,8 +93,20 @@ public class QuickSearchDialog extends BaseDialog {
                 EventBus.getDefault().unregister(this);
             }
         });
+        jyPhone = !ScreenUtils.isTv(context);
+        jyCount = findViewById(R.id.jyQSCount);
+        View close = findViewById(R.id.jyQSClose);
+        View closeBtn = findViewById(R.id.jyQSCloseBtn);
+        View.OnClickListener dismissClick = new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dismiss();
+            }
+        };
+        if (close != null) close.setOnClickListener(dismissClick);
+        if (closeBtn != null) closeBtn.setOnClickListener(dismissClick);
         mGridView = findViewById(R.id.mGridView);
-        searchAdapter = new QuickSearchAdapter();
+        searchAdapter = new QuickSearchAdapter(jyPhone);
         mGridView.setHasFixedSize(true);
         // lite
         mGridView.setLayoutManager(new V7LinearLayoutManager(getContext(), 1, false));
@@ -77,7 +122,8 @@ public class QuickSearchDialog extends BaseDialog {
             }
         });
         searchAdapter.setNewData(new ArrayList<>());
-        searchWordAdapter = new SearchWordAdapter();
+        jyUpdateCount();
+        searchWordAdapter = new SearchWordAdapter(jyPhone);
         mGridViewWord = findViewById(R.id.mGridViewWord);
         mGridViewWord.setAdapter(searchWordAdapter);
         mGridViewWord.setLayoutManager(new V7LinearLayoutManager(context, 0, false));

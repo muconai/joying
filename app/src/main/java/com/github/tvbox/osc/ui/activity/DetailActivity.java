@@ -302,12 +302,12 @@ public class DetailActivity extends BaseActivity {
             });
         }
 //        mGridView.setLayoutManager(new V7GridLayoutManager(this.mContext, isBaseOnWidth() ? 6 : 7));
-        seriesAdapter = new SeriesAdapter();
+        seriesAdapter = new SeriesAdapter(jyPhone);
         mGridView.setAdapter(seriesAdapter);
         mGridViewFlag = findViewById(R.id.mGridViewFlag);
         mGridViewFlag.setHasFixedSize(true);
         mGridViewFlag.setLayoutManager(new V7LinearLayoutManager(this.mContext, 0, false));
-        seriesFlagAdapter = new SeriesFlagAdapter();
+        seriesFlagAdapter = new SeriesFlagAdapter(jyPhone);
         mGridViewFlag.setAdapter(seriesFlagAdapter);
         if (showPreview) {
             playFragment = new PlayFragment();
@@ -315,6 +315,10 @@ public class DetailActivity extends BaseActivity {
             getSupportFragmentManager().beginTransaction().show(playFragment).commitAllowingStateLoss();
             tvPlay.setText(getString(R.string.det_expand));
             tvPlay.setVisibility(View.GONE);
+        }
+        if (jyPhone) {
+            tvPlay.setText("播放");
+            tvPlay.setVisibility(View.VISIBLE);
         } else {
             tvPlay.setVisibility(View.VISIBLE);
             tvPlay.requestFocus();
@@ -323,7 +327,7 @@ public class DetailActivity extends BaseActivity {
         mSeriesGroupView = findViewById(R.id.mSeriesGroupView);
         mSeriesGroupView.setHasFixedSize(true);
         mSeriesGroupView.setLayoutManager(new V7LinearLayoutManager(this.mContext, 0, false));
-        seriesGroupAdapter = new SeriesGroupAdapter();
+        seriesGroupAdapter = new SeriesGroupAdapter(jyPhone);
         mSeriesGroupView.setAdapter(seriesGroupAdapter);
 
         tvSort.setOnClickListener(new View.OnClickListener() {
@@ -1371,7 +1375,7 @@ public class DetailActivity extends BaseActivity {
         jySeriesAllMode = false;
         mGridView.setLayoutManager(new V7LinearLayoutManager(this.mContext, 0, false));
         LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) mGridView.getLayoutParams();
-        lp.height = getResources().getDimensionPixelSize(R.dimen.vs_60);
+        lp.height = Math.round(58 * getResources().getDisplayMetrics().density);
         mGridView.setLayoutParams(lp);
         mGridView.setPadding(getResources().getDimensionPixelSize(R.dimen.vs_10), 0,
                 getResources().getDimensionPixelSize(R.dimen.vs_10), 0);
@@ -1383,7 +1387,7 @@ public class DetailActivity extends BaseActivity {
         if (mGridView == null) {
             return;
         }
-        int rowH = getResources().getDimensionPixelSize(R.dimen.vs_60);
+        int rowH = Math.round(60 * getResources().getDisplayMetrics().density);
         LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) mGridView.getLayoutParams();
         if (jySeriesAllMode) {
             jyApplySeriesBand();

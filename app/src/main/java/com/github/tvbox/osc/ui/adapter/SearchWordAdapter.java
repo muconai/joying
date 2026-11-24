@@ -16,6 +16,10 @@ public class SearchWordAdapter extends BaseQuickAdapter<String, BaseViewHolder> 
         super(R.layout.item_search_word_split, new ArrayList<>());
     }
 
+    public SearchWordAdapter(boolean jyPhone) {
+        super(jyPhone ? R.layout.item_search_word_jy : R.layout.item_search_word_split, new ArrayList<>());
+    }
+
     @Override
     protected void convert(BaseViewHolder helper, String item) {
         helper.setText(R.id.tvSearchWord, item);

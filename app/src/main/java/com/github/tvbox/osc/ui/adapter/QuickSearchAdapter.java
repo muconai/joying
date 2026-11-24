@@ -18,6 +18,10 @@ public class QuickSearchAdapter extends BaseQuickAdapter<Movie.Video, BaseViewHo
         super(R.layout.item_quick_search_lite, new ArrayList<>());
     }
 
+    public QuickSearchAdapter(boolean jyPhone) {
+        super(jyPhone ? R.layout.item_quick_search_jy : R.layout.item_quick_search_lite, new ArrayList<>());
+    }
+
     @Override
     protected void convert(BaseViewHolder helper, Movie.Video item) {
         // lite

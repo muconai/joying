@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tvSearchWord"
+    android:layout_width="wrap_content"
+    android:layout_height="32dp"
+    android:layout_margin="4dp"
+    android:background="@drawable/jy_chip_off"
+    android:ellipsize="end"
+    android:focusable="true"
+    android:gravity="center"
+    android:maxWidth="220dp"
+    android:paddingLeft="12dp"
+    android:paddingRight="12dp"
+    android:singleLine="true"
+    android:textColor="@color/jy_chip_text"
+    android:textSize="12sp" />

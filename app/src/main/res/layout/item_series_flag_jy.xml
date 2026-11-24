@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="32dp">
+
+    <TextView
+        android:id="@+id/tvSeriesFlag"
+        android:layout_width="wrap_content"
+        android:layout_height="32dp"
+        android:background="@drawable/jy_chip_off"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="1"
+        android:maxWidth="200dp"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:textColor="#FF6B5748"
+        android:textSize="12sp" />
+
+    <View
+        android:id="@+id/tvSeriesFlagSelect"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone" />
+</FrameLayout>

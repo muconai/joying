@@ -16,8 +16,15 @@ import java.util.ArrayList;
  * @description:
  */
 public class SeriesFlagAdapter extends BaseQuickAdapter<VodInfo.VodSeriesFlag, BaseViewHolder> {
+    private boolean jyStyle = false;
+
     public SeriesFlagAdapter() {
         super(R.layout.item_series_flag, new ArrayList<>());
+    }
+
+    public SeriesFlagAdapter(boolean jyStyle) {
+        super(jyStyle ? R.layout.item_series_flag_jy : R.layout.item_series_flag, new ArrayList<>());
+        this.jyStyle = jyStyle;
     }
 
     @Override
@@ -28,6 +35,11 @@ public class SeriesFlagAdapter extends BaseQuickAdapter<VodInfo.VodSeriesFlag, B
             select.setVisibility(View.VISIBLE);
         } else {
             select.setVisibility(View.GONE);
+        }
+        if (jyStyle) {
+            tvSeries.setBackgroundResource(item.selected ? R.drawable.jy_chip_on : R.drawable.jy_chip_off);
+            tvSeries.setTextColor(item.selected ? 0xFFFF5A2C : 0xFF6B5748);
+            tvSeries.setTypeface(null, item.selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         }
         helper.setText(R.id.tvSeriesFlag, item.name);
     }

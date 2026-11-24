@@ -2,47 +2,104 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="wrap_content">
 
     <LinearLayout
-        android:layout_width="@dimen/vs_720"
-        android:layout_height="@dimen/vs_600"
-        android:layout_gravity="center"
-        android:background="@drawable/jy_dialog_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginLeft="16dp"
+        android:layout_marginRight="16dp"
+        android:background="@drawable/jy_card_bg"
         android:orientation="vertical"
-        android:padding="@dimen/vs_20">
+        android:paddingLeft="18dp"
+        android:paddingTop="18dp"
+        android:paddingRight="18dp"
+        android:paddingBottom="16dp">
 
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="@dimen/vs_30"
-            android:focusable="false"
-            android:focusableInTouchMode="false"
-            android:gravity="left"
-            android:text="其他数据源中的相关资源, 没有找到可以尝试选词重搜"
-            android:textColor="@color/color_000000_80"
-            android:textSize="@dimen/ts_22" />
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="其他片源"
+                    android:textColor="@color/jy_text"
+                    android:textSize="19sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:text="没找到？点选下方关键词重新搜索"
+                    android:textColor="@color/jy_text_sub"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/jyQSClose"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="@drawable/jy_circle_white"
+                android:gravity="center"
+                android:text="✕"
+                android:textColor="@color/jy_text"
+                android:textSize="15sp" />
+        </LinearLayout>
 
         <com.owen.tvrecyclerview.widget.TvRecyclerView
             android:id="@+id/mGridViewWord"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/vs_50"
-            android:layout_marginTop="@dimen/vs_10"
-            android:layout_marginBottom="@dimen/vs_10"
+            android:layout_height="36dp"
+            android:layout_marginTop="12dp"
             android:clipChildren="false"
             android:clipToPadding="false"
-            app:tv_horizontalSpacingWithMargins="@dimen/vs_5"
-            app:tv_selectedItemIsCentered="true"
-            app:tv_verticalSpacingWithMargins="@dimen/vs_5" />
+            app:tv_horizontalSpacingWithMargins="8dp"
+            app:tv_selectedItemIsCentered="false"
+            app:tv_verticalSpacingWithMargins="8dp" />
+
+        <TextView
+            android:id="@+id/jyQSCount"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:textColor="@color/jy_text_sub"
+            android:textSize="12sp" />
 
         <com.owen.tvrecyclerview.widget.TvRecyclerView
             android:id="@+id/mGridView"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="4dp"
+            android:layout_weight="1"
             android:clipChildren="false"
             android:clipToPadding="false"
-            app:tv_horizontalSpacingWithMargins="@dimen/vs_5"
-            app:tv_selectedItemIsCentered="true"
-            app:tv_verticalSpacingWithMargins="@dimen/vs_5" />
+            app:tv_horizontalSpacingWithMargins="0dp"
+            app:tv_selectedItemIsCentered="false"
+            app:tv_verticalSpacingWithMargins="0dp" />
 
+        <TextView
+            android:id="@+id/jyQSCloseBtn"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/jy_btn_brand"
+            android:gravity="center"
+            android:text="关闭"
+            android:textColor="@color/jy_white"
+            android:textSize="15sp"
+            android:textStyle="bold" />
     </LinearLayout>
+
 </FrameLayout>
