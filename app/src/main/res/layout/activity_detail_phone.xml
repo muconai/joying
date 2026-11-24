@@ -22,8 +22,28 @@
             android:orientation="vertical"
             android:paddingBottom="20dp">
 
+            <!-- 顶部返回条（不压封面） -->
+            <FrameLayout
+                android:id="@+id/jyHeader"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:background="@color/jy_bg_bottom">
+
+                <ImageView
+                    android:id="@+id/jyDetailBack"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_gravity="center_vertical|left"
+                    android:layout_marginLeft="12dp"
+                    android:background="@drawable/jy_circle_white"
+                    android:contentDescription="返回"
+                    android:padding="9dp"
+                    android:src="@drawable/jy_ic_back" />
+            </FrameLayout>
+
             <!-- 封面 / 播放区 -->
             <FrameLayout
+                android:id="@+id/jyCoverFrame"
                 android:layout_width="match_parent"
                 android:layout_height="250dp"
                 android:background="@drawable/jy_cover_round"
@@ -67,6 +87,12 @@
             </FrameLayout>
 
             <!-- 标题与信息 -->
+            <LinearLayout
+                android:id="@+id/jyInfoBlock"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
             <TextView
                 android:id="@+id/tvName"
                 android:layout_width="match_parent"
@@ -81,22 +107,27 @@
                 android:textStyle="bold"
                 tools:text="现在就出发 第四季" />
 
+            <TextView
+                android:id="@+id/tvSite"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="14dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginRight="14dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/jy_brand"
+                android:textSize="12sp"
+                tools:text="瓜子｜秒播" />
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="14dp"
-                android:layout_marginTop="5dp"
+                android:layout_marginTop="4dp"
                 android:layout_marginRight="14dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/tvSite"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textColor="@color/jy_brand"
-                    android:textSize="12sp"
-                    tools:text="腾讯" />
 
                 <TextView
                     android:id="@+id/tvYear"
@@ -195,6 +226,7 @@
                 android:textColor="#FFA08D7D"
                 android:textSize="11sp"
                 tools:text="上次看到第4集，点继续接着播" />
+            </LinearLayout>
 
             <!-- 简介卡 -->
             <LinearLayout
@@ -273,6 +305,7 @@
 
             <!-- 选集卡 -->
             <LinearLayout
+                android:id="@+id/jySeriesCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="14dp"
@@ -382,19 +415,6 @@
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
-
-    <!-- 顶部返回：浮在封面左上 -->
-    <ImageView
-        android:id="@+id/jyDetailBack"
-        android:layout_width="38dp"
-        android:layout_height="38dp"
-        android:layout_gravity="top|left"
-        android:layout_marginLeft="12dp"
-        android:layout_marginTop="12dp"
-        android:background="@drawable/jy_circle_white"
-        android:contentDescription="返回"
-        android:padding="10dp"
-        android:src="@drawable/jy_ic_back" />
 
     <TextView
         android:id="@+id/jyDetailTitle"

@@ -1000,8 +1000,12 @@ public class VodController extends BaseController {
                             if (ScreenUtils.isTv(mActivity)) {
                                 ((DetailActivity) mActivity).toggleFullPreview();
                             } else {
-                                // 手机端小窗：返回键只收起控件，不进入竖屏全屏
-                                mActivity.finish();
+                                DetailActivity detail = (DetailActivity) mActivity;
+                                if (detail.isJyLandscape()) {
+                                    detail.jyExitLandscape();
+                                } else {
+                                    mActivity.finish();
+                                }
                             }
                         } else {
                             mActivity.finish();
@@ -1055,7 +1059,12 @@ public class VodController extends BaseController {
         if (mActivity != null && !ScreenUtils.isTv(mActivity)) {
             String cls = mActivity.getClass().getSimpleName();
             if (cls.equals("DetailActivity")) {
-                ((DetailActivity) mActivity).jyOpenLandscapePlay();
+                DetailActivity detail = (DetailActivity) mActivity;
+                if (detail.isJyLandscape()) {
+                    detail.jyExitLandscape();
+                } else {
+                    detail.jyEnterLandscape();
+                }
                 return;
             }
             if (cls.equals("PlayActivity") || cls.equals("LivePlayActivity")) {

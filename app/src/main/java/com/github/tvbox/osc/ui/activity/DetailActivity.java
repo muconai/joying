@@ -19,6 +19,7 @@ import android.text.TextUtils;
 import android.util.Rational;
 import android.view.KeyEvent;
 import android.view.View;
+import android.content.pm.ActivityInfo;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -136,6 +137,7 @@ public class DetailActivity extends BaseActivity {
     private V7GridLayoutManager mGridViewLayoutMgr = null;
     /** 聚映 0.1.33 手机端：小窗播放；选集后才启动播放；横屏走 PlayActivity 全屏 */
     private boolean jyPhone = false;
+    private boolean jyLandscape = false;
     private boolean jyHasHistory = false;
     private int jyResumeIndex = 0;
     private TextView jyResumeHint;
@@ -366,7 +368,7 @@ public class DetailActivity extends BaseActivity {
             public void onClick(View v) {
                 FastClickCheckUtil.check(v);
                 if (jyPhone) {
-                    if (jyStarted) jyOpenLandscapePlay(); else jumpToPlay();
+                    if (jyStarted) jyEnterLandscape(); else jumpToPlay();
                     return;
                 }
                 if (showPreview) {
@@ -870,6 +872,11 @@ public class DetailActivity extends BaseActivity {
                     tvName.setText(mVideo.name);
                     if (jyDetailTitle != null) jyDetailTitle.setText(mVideo.name);
                     setTextShow(tvSite, getString(R.string.det_source), ApiConfig.get().getSource(firstsourceKey).getName());
+                    if (jyPhone) {
+                        tvSite.setText(ApiConfig.get().getSource(firstsourceKey).getName());
+                        tvSite.setTextColor(0xFFFF5A2C);
+                        tvSite.setVisibility(View.VISIBLE);
+                    }
                     setTextShow(tvYear, getString(R.string.det_year), mVideo.year == 0 ? "" : String.valueOf(mVideo.year));
                     setTextShow(tvArea, getString(R.string.det_area), mVideo.area);
                     setTextShow(tvLang, getString(R.string.det_lang), mVideo.lang);
@@ -888,6 +895,11 @@ public class DetailActivity extends BaseActivity {
                         jyDes = "暂无简介";
                     }
                     setTextShow(tvDes, getString(R.string.det_des), jyDes);
+                    if (jyPhone) {
+                        tvDes.setText(jyDes);
+                        tvDes.setTextColor(0xFF8C7466);
+                        tvDes.setVisibility(View.VISIBLE);
+                    }
                     if (!TextUtils.isEmpty(mVideo.pic)) {
                         // takagen99 : Use Glide instead : Rounding Radius is in pixel
                         ImgUtil.load(mVideo.pic, ivThumb, 14);
@@ -1379,6 +1391,10 @@ public class DetailActivity extends BaseActivity {
 
     @Override
     public void onBackPressed() {
+        if (jyPhone && jyLandscape) {
+            jyExitLandscape();
+            return;
+        }
         if (jyPhone) {
             if (playFragment != null && playFragment.getPlayer() != null) {
                 playFragment.mVideoView.release();
@@ -1473,17 +1489,77 @@ public class DetailActivity extends BaseActivity {
     }
 
     /** 聚映 0.1.33：手机端点旋转 -> 直接进横屏全屏播放（不再走竖屏全屏） */
-    public void jyOpenLandscapePlay() {
+    public boolean isJyLandscape() {
+        return jyLandscape;
+    }
+
+    /** 聚映 0.1.38：小窗直接原地铺满横屏，复用同一个播放器，避免重新起播缓冲 */
+    public void jyEnterLandscape() {
+        if (!jyPhone) {
+            return;
+        }
         if (vodInfo == null) {
             return;
         }
         try {
-            preFlag = vodInfo.playFlag;
             insertVod(firstsourceKey, vodInfo);
-            Bundle bundle = new Bundle();
-            bundle.putString("sourceKey", sourceKey);
-            bundle.putSerializable("VodInfo", vodInfo);
-            jumpActivity(PlayActivity.class, bundle);
+        } catch (Throwable ignored) {
+        }
+        jyStarted = true;
+        jyLandscape = true;
+        llPlayerFragmentContainer.setVisibility(View.VISIBLE);
+        llPlayerFragmentContainerBlock.setVisibility(View.GONE);
+        ivThumb.setVisibility(View.GONE);
+        jyApplyLandscapeUi(true);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        jyApplyImmersive(true);
+        if (playFragment != null && playFragment.getVodController() != null) {
+            playFragment.getVodController().show();
+        }
+    }
+
+    /** 横屏 -> 竖屏：播放器缩回小窗，进度延续 */
+    public void jyExitLandscape() {
+        if (!jyPhone || !jyLandscape) {
+            return;
+        }
+        jyLandscape = false;
+        jyApplyLandscapeUi(false);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        jyApplyImmersive(false);
+    }
+
+    private void jyApplyLandscapeUi(boolean landscape) {
+        View cover = findViewById(R.id.jyCoverFrame);
+        View header = findViewById(R.id.jyHeader);
+        View info = findViewById(R.id.jyInfoBlock);
+        View intro = findViewById(R.id.jyIntroCard);
+        View series = findViewById(R.id.jySeriesCard);
+        if (cover != null) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) cover.getLayoutParams();
+            lp.height = landscape ? ViewGroup.LayoutParams.MATCH_PARENT : Math.round(250 * getResources().getDisplayMetrics().density);
+            cover.setLayoutParams(lp);
+            cover.setBackgroundResource(landscape ? 0 : R.drawable.jy_cover_round);
+        }
+        if (header != null) header.setVisibility(landscape ? View.GONE : View.VISIBLE);
+        if (info != null) info.setVisibility(landscape ? View.GONE : View.VISIBLE);
+        if (intro != null) intro.setVisibility(landscape ? View.GONE : View.VISIBLE);
+        if (series != null) series.setVisibility(landscape ? View.GONE : View.VISIBLE);
+    }
+
+    private void jyApplyImmersive(boolean immersive) {
+        try {
+            View decor = getWindow().getDecorView();
+            if (immersive) {
+                decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+            } else {
+                decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+            }
         } catch (Throwable th) {
             th.printStackTrace();
         }
