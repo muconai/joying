@@ -15,6 +15,9 @@ import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.net.Uri;
 import android.os.Bundle;
+import com.github.tvbox.osc.util.AvatarUtil;
+import android.content.IntentFilter;
+import android.content.BroadcastReceiver;
 import android.os.Handler;
 import android.provider.Settings;
 import android.view.KeyEvent;
@@ -88,12 +91,20 @@ import me.jessyan.autosize.utils.AutoSizeUtils;
 
 public class HomeActivity extends BaseActivity {
 
+    private static final int REQ_HISTORY_FAV = 2001;
+
     // takagen99: Added to allow read string
     private static Resources res;
 
     private View currentView;
     private LinearLayout topLayout;
     private LinearLayout contentLayout;
+    private ImageView ivHomeAvatar;
+    private View jySearchBox;
+    private LinearLayout jyFilterPanel;
+    private int jyFilterPanelTag = -1;
+    private android.widget.LinearLayout tabHome, tabSearch, tabMe;
+    private BroadcastReceiver avatarReceiver;
     private TextView tvName;
     private ImageView tvWifi;
     private ImageView tvFind;
@@ -103,6 +114,7 @@ public class HomeActivity extends BaseActivity {
     private TextView tvDate;
     private TvRecyclerView mGridView;
     private NoScrollViewPager mViewPager;
+    private boolean pageListenerAdded = false;
     private SourceViewModel sourceViewModel;
     private SortAdapter sortAdapter;
     private HomePageAdapter pageAdapter;
@@ -142,6 +154,7 @@ public class HomeActivity extends BaseActivity {
         EventBus.getDefault().register(this);
         ControlManager.get().startServer();
         App.startWebserver();
+        com.github.tvbox.osc.util.JoyingLog.log("首页", "启动 版本=" + getString(R.string.app_name));
         initView();
         initViewModel();
         useCacheConfig = false;
@@ -150,7 +163,35 @@ public class HomeActivity extends BaseActivity {
             Bundle bundle = intent.getExtras();
             useCacheConfig = bundle.getBoolean("useCache", false);
         }
+        showLastCrash();
         initData();
+    }
+
+    /** 聚映：上次崩溃后再次启动时，把堆栈摘要显示出来，便于反馈定位 */
+    private void showLastCrash() {
+        try {
+            String crash = com.github.tvbox.osc.util.CrashHandler.readLast(this);
+            if (crash == null || crash.isEmpty()) return;
+            com.github.tvbox.osc.util.CrashHandler.clear(this);
+            int cut = crash.length() > 700 ? 700 : crash.length();
+            final String head = crash.substring(0, cut);
+            mHandler.postDelayed(() -> {
+                try {
+                    final TipDialog[] holder = new TipDialog[1];
+                    TipDialog d = new TipDialog(HomeActivity.this, "上次启动崩溃：\n" + head,
+                            "关闭", "知道了", new TipDialog.OnListener() {
+                                @Override public void left() { if (holder[0] != null) holder[0].dismiss(); }
+                                @Override public void right() { if (holder[0] != null) holder[0].dismiss(); }
+                                @Override public void cancel() { }
+                            });
+                    holder[0] = d;
+                    d.show();
+                } catch (Throwable ignored) {
+                }
+            }, 800);
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
     }
 
     // takagen99: Added to allow read string
@@ -170,6 +211,35 @@ public class HomeActivity extends BaseActivity {
         this.contentLayout = findViewById(R.id.contentLayout);
         this.mGridView = findViewById(R.id.mGridViewCategory);
         this.mViewPager = findViewById(R.id.mViewPager);
+        this.jyFilterPanel = findViewById(R.id.jyFilterPanel);
+        this.ivHomeAvatar = findViewById(R.id.ivHomeAvatar);
+        this.jySearchBox = findViewById(R.id.searchBox);
+        this.tabHome = findViewById(R.id.tabHome);
+        this.tabSearch = findViewById(R.id.tabSearch);
+        this.tabMe = findViewById(R.id.tabMe);
+        if (this.ivHomeAvatar != null) {
+            this.ivHomeAvatar.setOnClickListener(v -> openHistoryFav());
+        }
+        if (this.tabHome != null) this.tabHome.setOnClickListener(v -> {
+            selectTab(0);
+            if (mViewPager != null && mViewPager.getAdapter() != null && mViewPager.getAdapter().getCount() > 0) {
+                currentSelected = 0;
+                sortFocused = 0;
+                mViewPager.setCurrentItem(0, false);
+            }
+            applyPageChrome(0);
+            hideFilterPanel();
+        });
+        if (this.tabSearch != null) this.tabSearch.setOnClickListener(v -> jumpActivity(SearchActivity.class));
+        if (this.tabMe != null) this.tabMe.setOnClickListener(v -> openMePage());
+        View emptyConfig = findViewById(R.id.tvEmptyConfig);
+        if (emptyConfig != null) emptyConfig.setOnClickListener(v -> showApiConfigDialog());
+        View importConfig = findViewById(R.id.tvImportConfig);
+        if (importConfig != null) importConfig.setOnClickListener(v -> jumpActivity(SettingActivity.class));
+        View searchBox = findViewById(R.id.searchBox);
+        if (searchBox != null) searchBox.setOnClickListener(v -> jumpActivity(SearchActivity.class));
+        View searchHint = findViewById(R.id.tvSearchHint);
+        if (searchHint != null) searchHint.setOnClickListener(v -> jumpActivity(SearchActivity.class));
         this.sortAdapter = new SortAdapter();
         this.mGridView.setLayoutManager(new V7LinearLayoutManager(this.mContext, 0, false));
         this.mGridView.setSpacingWithMargins(0, AutoSizeUtils.dp2px(this.mContext, 10.0f));
@@ -189,10 +259,11 @@ public class HomeActivity extends BaseActivity {
         this.mGridView.setOnItemListener(new TvRecyclerView.OnItemListener() {
             public void onItemPreSelected(TvRecyclerView tvRecyclerView, View view, int position) {
                 if (view != null && !HomeActivity.this.isDownOrUp) {
+                    view.setSelected(false);
                     view.animate().scaleX(1.0f).scaleY(1.0f).setDuration(250).start();
                     TextView textView = view.findViewById(R.id.tvTitle);
                     textView.getPaint().setFakeBoldText(false);
-                    textView.setTextColor(HomeActivity.this.getResources().getColor(R.color.color_FFFFFF_70));
+                    textView.setTextColor(HomeActivity.this.getResources().getColor(R.color.jy_chip_text));
                     textView.invalidate();
                     view.findViewById(R.id.tvFilter).setVisibility(View.GONE);
                 }
@@ -200,13 +271,14 @@ public class HomeActivity extends BaseActivity {
 
             public void onItemSelected(TvRecyclerView tvRecyclerView, View view, int position) {
                 if (view != null) {
+                    view.setSelected(true);
                     HomeActivity.this.currentView = view;
                     HomeActivity.this.isDownOrUp = false;
                     HomeActivity.this.sortChange = true;
-                    view.animate().scaleX(1.1f).scaleY(1.1f).setInterpolator(new BounceInterpolator()).setDuration(250).start();
+                    view.animate().scaleX(1.0f).scaleY(1.0f).setInterpolator(new BounceInterpolator()).setDuration(250).start();
                     TextView textView = view.findViewById(R.id.tvTitle);
                     textView.getPaint().setFakeBoldText(true);
-                    textView.setTextColor(HomeActivity.this.getResources().getColor(R.color.color_FFFFFF));
+                    textView.setTextColor(HomeActivity.this.getResources().getColor(R.color.jy_white));
                     textView.invalidate();
 //                    if (!sortAdapter.getItem(position).filters.isEmpty())
 //                        view.findViewById(R.id.tvFilter).setVisibility(View.VISIBLE);
@@ -220,6 +292,10 @@ public class HomeActivity extends BaseActivity {
                     }
                     HomeActivity.this.sortFocusView = view;
                     HomeActivity.this.sortFocused = position;
+                    try {
+                        selectTab(null != sortData && "my0".equals(sortData.id) ? 2 : 0);
+                    } catch (Throwable ignored) {
+                    }
                     mHandler.removeCallbacks(mDataRunnable);
                     mHandler.postDelayed(mDataRunnable, 200);
                 }
@@ -227,11 +303,20 @@ public class HomeActivity extends BaseActivity {
 
             @Override
             public void onItemClick(TvRecyclerView parent, View itemView, int position) {
-                if (itemView != null && currentSelected == position) {
-                    BaseLazyFragment baseLazyFragment = fragments.get(currentSelected);
-                    if ((baseLazyFragment instanceof GridFragment) && !sortAdapter.getItem(position).filters.isEmpty()) {// 弹出筛选
-                        ((GridFragment) baseLazyFragment).showFilter();
-                    } else if (baseLazyFragment instanceof UserFragment) {
+                if (itemView == null) return;
+                MovieSort.SortData sd = sortAdapter.getItem(position);
+                if (sd != null && sd.filters != null && !sd.filters.isEmpty()) {
+                    // 聚映：点主分类即在其正下方展开二级筛选气泡（再点同一胶囊则收起）
+                    currentSelected = position;
+                    sortFocused = position;
+                    if (mViewPager.getCurrentItem() != position) {
+                        mViewPager.setCurrentItem(position, false);
+                    }
+                    toggleFilterPanel(position);
+                } else {
+                    hideFilterPanel();
+                    if (currentSelected == position && position < fragments.size()
+                            && fragments.get(position) instanceof UserFragment) {
                         showSiteSwitch();
                     }
                 }
@@ -317,11 +402,13 @@ public class HomeActivity extends BaseActivity {
                 try {
                     Hawk.put(HawkConfig.HOME_REC_STYLE, !Hawk.get(HawkConfig.HOME_REC_STYLE, false));
                     if (Hawk.get(HawkConfig.HOME_REC_STYLE, false)) {
+                        if (UserFragment.tvHotListForGrid == null || UserFragment.tvHotListForLine == null) return;
                         UserFragment.tvHotListForGrid.setVisibility(View.VISIBLE);
                         UserFragment.tvHotListForLine.setVisibility(View.GONE);
                         Toast.makeText(HomeActivity.this, getString(R.string.hm_style_grid), Toast.LENGTH_SHORT).show();
                         tvStyle.setImageResource(R.drawable.hm_up_down);
                     } else {
+                        if (UserFragment.tvHotListForGrid == null || UserFragment.tvHotListForLine == null) return;
                         UserFragment.tvHotListForGrid.setVisibility(View.GONE);
                         UserFragment.tvHotListForLine.setVisibility(View.VISIBLE);
                         Toast.makeText(HomeActivity.this, getString(R.string.hm_style_line), Toast.LENGTH_SHORT).show();
@@ -382,7 +469,29 @@ public class HomeActivity extends BaseActivity {
         return true;
     }
 
-    private boolean skipNextUpdate = false;	
+    private boolean skipNextUpdate = false;
+    /** 聚映 0.1.30：上次已应用到 ViewPager 的分类签名，用于避免同一批分类重复重建（切源时 initData + 800ms 补发会造成两次结果） */
+    private String jyAppliedSortSig = null;
+
+    private String jySortSignature(AbsSortXml absXml) {
+        try {
+            StringBuilder sb = new StringBuilder();
+            SourceBean home = ApiConfig.get().getHomeSourceBean();
+            sb.append(home == null ? "" : home.getKey());
+            if (absXml != null && absXml.classes != null && absXml.classes.sortList != null) {
+                sb.append('#').append(absXml.classes.sortList.size());
+                for (MovieSort.SortData d : absXml.classes.sortList) {
+                    sb.append('|').append(d == null ? "" : d.id);
+                }
+            } else {
+                sb.append("#none");
+            }
+            return sb.toString();
+        } catch (Throwable th) {
+            return null;
+        }
+    }
+
     private void initViewModel() {
         sourceViewModel = new ViewModelProvider(this).get(SourceViewModel.class);
         sourceViewModel.sortResult.observe(this, new Observer<AbsSortXml>() {
@@ -392,12 +501,53 @@ public class HomeActivity extends BaseActivity {
                     skipNextUpdate = false;
                     return;
                 }
+                try {
                 showSuccess();
-                if (absXml != null && absXml.classes != null && absXml.classes.sortList != null) {
-                    sortAdapter.setNewData(DefaultConfig.adjustSort(ApiConfig.get().getHomeSourceBean().getKey(), absXml.classes.sortList, true));
-                } else {
-                    sortAdapter.setNewData(DefaultConfig.adjustSort(ApiConfig.get().getHomeSourceBean().getKey(), new ArrayList<>(), true));
+                // 聚映 0.1.30：同一源 + 同一批分类已经建过 ViewPager 时直接跳过，避免二次推倒重建
+                // （历史现象：切源后 initData 与 800ms 补发各回一次分类，导致 FragmentPagerAdapter 复用旧 Fragment，页面空白）
+                String jySig = jySortSignature(absXml);
+                if (jySig != null && jySig.equals(jyAppliedSortSig)
+                        && mViewPager != null && mViewPager.getAdapter() != null && mViewPager.getAdapter().getCount() > 0) {
+                    com.github.tvbox.osc.util.JoyingLog.log("分类", "签名未变，跳过重复重建");
+                    return;
                 }
+                jyAppliedSortSig = jySig;
+                if (absXml != null && absXml.classes != null && absXml.classes.sortList != null && !absXml.classes.sortList.isEmpty()) {
+                    if (jySortReadyAt <= 0L) {
+                        com.github.tvbox.osc.util.JoyingLog.log("分类", "就绪 " + absXml.classes.sortList.size() + " 个分类");
+                    }
+                    jySortReadyAt = System.currentTimeMillis();
+                } else if (!jyFallbackDone) {
+                    // 聚映：订阅源分类拿不到（爬虫超时）时，自动切到内置片库，保证不空转
+                    jyFallbackDone = true;
+                    try {
+                        String homeKey = ApiConfig.get().getHomeSourceBean().getKey();
+                        if (!ApiConfig.JY_BUILTIN_KEY.equals(homeKey)) {
+                            SourceBean fb = ApiConfig.get().getSource(ApiConfig.JY_BUILTIN_KEY);
+                            if (fb != null) {
+                                ApiConfig.get().setSourceBean(fb);
+                                Toast.makeText(HomeActivity.this, "订阅源响应慢，已切到内置片库", Toast.LENGTH_SHORT).show();
+                                sourceViewModel.getSort(fb.getKey());
+                                return;
+                            }
+                        }
+                    } catch (Throwable th) {
+                        th.printStackTrace();
+                    }
+                }
+                java.util.List<MovieSort.SortData> jyList;
+                if (absXml != null && absXml.classes != null && absXml.classes.sortList != null) {
+                    jyList = new java.util.ArrayList<>(DefaultConfig.adjustSort(ApiConfig.get().getHomeSourceBean().getKey(), absXml.classes.sortList, true));
+                } else {
+                    jyList = new java.util.ArrayList<>();
+                }
+                boolean jyHasMe = false;
+                for (MovieSort.SortData d : jyList) {
+                    if (d != null && "my0".equals(d.id)) { jyHasMe = true; break; }
+                }
+                // 聚映：任何数据源都保证有「我的」页，否则底部"我的"点了没反应
+                if (!jyHasMe) jyList.add(new MovieSort.SortData("my0", "我的"));
+                sortAdapter.setNewData(jyList);
                 initViewPager(absXml);
                 // takagen99 : Switch to show / hide source title
                 SourceBean home = ApiConfig.get().getHomeSourceBean();
@@ -405,11 +555,27 @@ public class HomeActivity extends BaseActivity {
                     if (home != null && home.getName() != null && !home.getName().isEmpty()) tvName.setText(home.getName());
                         tvName.clearAnimation();
                 }
+                } catch (Throwable th) {
+                    th.printStackTrace();
+                }
             }
         });
     }
 
     private boolean dataInitOk = false;
+    private boolean jyFallbackDone = false;
+    private final Runnable jySlowHintTask = new Runnable() {
+        @Override
+        public void run() {
+            try {
+                if (isFinishing()) return;
+                int n = sortAdapter == null ? 0 : sortAdapter.getData().size();
+                if (n <= 1) showEmptySource();
+            } catch (Throwable th) {
+                th.printStackTrace();
+            }
+        }
+    };
     private boolean jarInitOk = false;
 
     // takagen99 : Switch to show / hide source title
@@ -446,7 +612,15 @@ public class HomeActivity extends BaseActivity {
         mGridView.requestFocus();
 
         if (dataInitOk && jarInitOk) {
+            if (ApiConfig.get().getSourceBeanList().isEmpty()) {
+                showEmptySource();
+                return;
+            }
+            hideEmptySource();
             sourceViewModel.getSort(ApiConfig.get().getHomeSourceBean().getKey());
+            // 聚映：6 秒还没分类就给出「添加/更换数据源」入口，避免干等
+            mHandler.removeCallbacks(jySlowHintTask);
+            mHandler.postDelayed(jySlowHintTask, 6000);
             if (hasPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
                 LOG.e("有");
             } else {
@@ -468,10 +642,23 @@ public class HomeActivity extends BaseActivity {
                         mHandler.postDelayed(new Runnable() {
                             @Override
                             public void run() {
-                                if (!useCacheConfig) {
-                                    Toast.makeText(HomeActivity.this, getString(R.string.hm_ok), Toast.LENGTH_SHORT).show();
-                                }
                                 initData();
+                                // 聚映 0.1.22：保险绳——800ms 后若首页还没分类，直接补发一次分类请求，
+                                // 不再依赖 initData 的内部时序（历史现象：内核好了但 getSort 没发出去）
+                                mHandler.postDelayed(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        try {
+                                            int n = sortAdapter == null ? 0 : sortAdapter.getData().size();
+                                            if (n > 1) return;
+                                            String key = ApiConfig.get().getHomeSourceBean().getKey();
+                                            com.github.tvbox.osc.util.JoyingLog.log("分类", "补发分类请求 " + key);
+                                            sourceViewModel.getSort(key);
+                                        } catch (Throwable th) {
+                                            com.github.tvbox.osc.util.JoyingLog.error("分类", "补发失败 " + th);
+                                        }
+                                    }
+                                }, 800L);
                             }
                         }, 50);
                     }
@@ -540,11 +727,21 @@ public class HomeActivity extends BaseActivity {
                     });
                     return;
                 }
+                if (msg != null && msg.contains("为空")) {
+                    mHandler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            dataInitOk = true;
+                            jarInitOk = true;
+                            initData();
+                        }
+                    });
+                    return;
+                }
                 mHandler.post(new Runnable() {
                     @Override
                     public void run() {
-                        if (dialog == null)
-                            dialog = new TipDialog(HomeActivity.this, msg, getString(R.string.hm_retry), getString(R.string.hm_cancel), new TipDialog.OnListener() {
+                        dialog = new TipDialog(HomeActivity.this, msg, getString(R.string.hm_retry), getString(R.string.hm_cancel), new TipDialog.OnListener() {
                                 @Override
                                 public void left() {
                                     mHandler.post(new Runnable() {
@@ -591,6 +788,40 @@ public class HomeActivity extends BaseActivity {
     }
 
     private void initViewPager(AbsSortXml absXml) {
+        if (!ApiConfig.get().getSourceBeanList().isEmpty()) hideEmptySource();
+        // 聚映 0.1.30：重建前先解绑旧 adapter，并把这个 Activity 里上一轮的列表页 Fragment 从 FragmentManager 摘掉。
+        // 否则 FragmentPagerAdapter 会按 tag 命中旧实例（android:switcher:<id>:<pos>），把旧 Fragment 重新 attach，
+        // 新 new 出来的 GridFragment 永远挂不上去——表现就是「日志有数据、屏幕空白」。
+        try {
+            if (mViewPager != null && mViewPager.getAdapter() != null) {
+                mViewPager.setAdapter(null);
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            java.util.List<androidx.fragment.app.Fragment> jyOld = getSupportFragmentManager().getFragments();
+            if (jyOld != null && !jyOld.isEmpty()) {
+                androidx.fragment.app.FragmentTransaction ft = getSupportFragmentManager().beginTransaction();
+                boolean changed = false;
+                for (androidx.fragment.app.Fragment f : new java.util.ArrayList<>(jyOld)) {
+                    if (f instanceof GridFragment || f instanceof UserFragment) {
+                        ft.remove(f);
+                        changed = true;
+                    }
+                }
+                if (changed) ft.commitNowAllowingStateLoss();
+                com.github.tvbox.osc.util.JoyingLog.log("分页", "摘除旧列表页 " + jyOld.size() + " 个 Fragment");
+            }
+        } catch (Throwable th) {
+            com.github.tvbox.osc.util.JoyingLog.warn("分页", "摘除旧 Fragment 失败 " + th);
+        }
+        // 聚映 0.1.25：分类可能被请求两次，重建前先清空，避免页面重复导致内容区空白
+        try { fragments.clear(); } catch (Throwable ignored) {}
+        if (sortAdapter.getData().isEmpty()) {
+            // 聚映：无可用源时也保留一个「我的」页，避免空白
+            sortAdapter.setNewData(java.util.Collections.singletonList(new MovieSort.SortData("my0", "我的")));
+            showEmptySource();
+        }
         if (sortAdapter.getData().size() > 0) {
             for (MovieSort.SortData data : sortAdapter.getData()) {
                 if (data.id.equals("my0")) {
@@ -614,7 +845,126 @@ public class HomeActivity extends BaseActivity {
             }
             mViewPager.setPageTransformer(true, new DefaultTransformer());
             mViewPager.setAdapter(pageAdapter);
+            if (!pageListenerAdded) {
+                pageListenerAdded = true;
+                mViewPager.addOnPageChangeListener(new androidx.viewpager.widget.ViewPager.OnPageChangeListener() {
+                    @Override
+                    public void onPageScrolled(int position, float positionOffset, int positionOffsetPixels) {
+                    }
+
+                    @Override
+                    public void onPageSelected(int position) {
+                        applyPageChrome(position);
+                    }
+
+                    @Override
+                    public void onPageScrollStateChanged(int state) {
+                    }
+                });
+            }
             mViewPager.setCurrentItem(currentSelected, false);
+            applyPageChrome(currentSelected);
+            com.github.tvbox.osc.util.JoyingLog.log("分页", "重建完成 页数=" + fragments.size() + " 当前=" + currentSelected);
+            // 聚映 0.1.30 诊断：400ms 后看当前页到底挂上了哪个 Fragment、子视图有没有布局出来
+            mViewPager.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        int cnt = fragments.size();
+                        String info = "vp高=" + mViewPager.getHeight() + " 可见=" + (mViewPager.getVisibility() == android.view.View.VISIBLE ? 1 : 0)
+                                + " 页数=" + cnt + " 当前=" + currentSelected;
+                        if (currentSelected >= 0 && currentSelected < cnt) {
+                            androidx.fragment.app.Fragment f = fragments.get(currentSelected);
+                            android.view.View fv = f == null ? null : f.getView();
+                            info += " frag=" + (f == null ? "null" : f.getClass().getSimpleName() + "@" + Integer.toHexString(f.hashCode()))
+                                    + " fv=" + (fv == null ? "null" : fv.getWidth() + "x" + fv.getHeight())
+                                    + " 列表子项=" + (fv == null ? -1 : countGridChildren(fv));
+                        }
+                        com.github.tvbox.osc.util.JoyingLog.log("分页", "400ms 检查 " + info);
+                    } catch (Throwable th) {
+                        com.github.tvbox.osc.util.JoyingLog.warn("分页", "400ms 检查失败 " + th);
+                    }
+                }
+            }, 400L);
+        }
+    }
+
+    private int countGridChildren(android.view.View v) {
+        try {
+            android.view.View gv = v.findViewById(R.id.mGridView);
+            if (gv instanceof android.view.ViewGroup) {
+                return ((android.view.ViewGroup) gv).getChildCount();
+            }
+        } catch (Throwable ignored) {
+        }
+        return -1;
+    }
+
+    /** 聚映：切到「我的」页时隐藏首页那排分类胶囊，其它页恢复 */
+    private void applyPageChrome(int position) {
+        try {
+            boolean isMe = position >= 0 && sortAdapter != null && position < sortAdapter.getData().size()
+                    && "my0".equals(sortAdapter.getData().get(position).id);
+            if (topLayout != null) {
+                topLayout.setVisibility(isMe ? View.GONE : View.VISIBLE);
+                if (!isMe) {
+                    topLayout.setAlpha(1.0f);
+                    ViewGroup.LayoutParams tlp = topLayout.getLayoutParams();
+                    tlp.height = AutoSizeUtils.dp2px(mContext, 60.0f);
+                    topLayout.setLayoutParams(tlp);
+                }
+            }
+            if (jySearchBox != null) jySearchBox.setVisibility(isMe ? View.GONE : View.VISIBLE);
+            if (ivHomeAvatar != null) ivHomeAvatar.setVisibility(isMe ? View.GONE : View.VISIBLE);
+            if (mGridView != null) {
+                mGridView.setVisibility(isMe ? View.GONE : View.VISIBLE);
+                android.view.ViewGroup.LayoutParams lp = mGridView.getLayoutParams();
+                lp.height = isMe ? 0 : android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
+                mGridView.setLayoutParams(lp);
+            }
+            selectTab(isMe ? 2 : 0);
+            hideFilterPanel();
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    /** 聚映：展开/收起主分类胶囊下方的二级筛选气泡 */
+    private void toggleFilterPanel(int position) {
+        try {
+            if (jyFilterPanel == null) return;
+            if (jyFilterPanel.getVisibility() == View.VISIBLE && jyFilterPanelTag == position) {
+                hideFilterPanel();
+                return;
+            }
+            if (position < 0 || position >= fragments.size()) return;
+            BaseLazyFragment f = fragments.get(position);
+            if (!(f instanceof GridFragment)) {
+                hideFilterPanel();
+                return;
+            }
+            jyFilterPanel.removeAllViews();
+            ((GridFragment) f).buildFilterPanel(jyFilterPanel);
+            if (jyFilterPanel.getChildCount() <= 0) {
+                hideFilterPanel();
+                return;
+            }
+            jyFilterPanel.setVisibility(View.VISIBLE);
+            jyFilterPanelTag = position;
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    private void hideFilterPanel() {
+        try {
+            if (jyFilterPanel == null) return;
+            if (jyFilterPanel.getVisibility() != View.GONE) {
+                jyFilterPanel.setVisibility(View.GONE);
+                jyFilterPanel.removeAllViews();
+            }
+            jyFilterPanelTag = -1;
+        } catch (Throwable ignored) {
         }
     }
 
@@ -628,7 +978,7 @@ public class HomeActivity extends BaseActivity {
         // 如果处于 VOD 删除模式，则退出该模式并刷新界面
         if (HawkConfig.hotVodDelete) {
             HawkConfig.hotVodDelete = false;
-            UserFragment.homeHotVodAdapter.notifyDataSetChanged();
+            if (UserFragment.homeHotVodAdapter != null) UserFragment.homeHotVodAdapter.notifyDataSetChanged();
             return;
         }
 
@@ -655,13 +1005,204 @@ public class HomeActivity extends BaseActivity {
             } else {
                 doExit();
             }
-        } else if (baseLazyFragment instanceof UserFragment && UserFragment.tvHotListForGrid.canScrollVertically(-1)) {
+        } else if (baseLazyFragment instanceof UserFragment && UserFragment.tvHotListForGrid != null && UserFragment.tvHotListForGrid.canScrollVertically(-1)) {
             // 如果 UserFragment 列表可以向上滚动，则滚动到顶部
             UserFragment.tvHotListForGrid.scrollToPosition(0);
             this.mGridView.setSelection(0);
         } else {
             doExit();
         }
+    }
+
+
+    /** 聚映：打开「历史 / 收藏」页 */
+    private void openHistoryFav() {
+        try {
+            Intent it = new Intent(this, HistoryFavActivity.class);
+            startActivityForResult(it, REQ_HISTORY_FAV);
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    /** 聚映：跳到「我的」页（分类行不再展示「我的」，因此直接切页） */
+    private void openMePage() {
+        try {
+            int index = -1;
+            for (int i = 0; i < sortAdapter.getData().size(); i++) {
+                MovieSort.SortData d = sortAdapter.getData().get(i);
+                if (d != null && "my0".equals(d.id)) {
+                    index = i;
+                    break;
+                }
+            }
+            int total = sortAdapter == null ? 0 : sortAdapter.getData().size();
+            com.github.tvbox.osc.util.JoyingLog.log("我的", "打开个人中心 index=" + index + " 共" + total + "项");
+            if (index < 0) {
+                // 聚映 0.1.24：没有「我的」分类项时不再静默无反应，直接切到最后一页（末尾就是个人中心）
+                int cnt = mViewPager == null || mViewPager.getAdapter() == null ? 0 : mViewPager.getAdapter().getCount();
+                if (cnt > 0) {
+                    currentSelected = cnt - 1;
+                    sortFocused = cnt - 1;
+                    mViewPager.setCurrentItem(cnt - 1, false);
+                    selectTab(2);
+                    changeTop(true);
+                } else {
+                    Toast.makeText(this, "片库还没加载好，稍后再点「我的」", Toast.LENGTH_SHORT).show();
+                }
+                return;
+            }
+            currentSelected = index;
+            sortFocused = index;
+            if (mViewPager != null && mViewPager.getAdapter() != null) {
+                mViewPager.setCurrentItem(index, false);
+            }
+            selectTab(2);
+            changeTop(true);
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_HISTORY_FAV) {
+            if (resultCode == HistoryFavActivity.RESULT_OPEN_ME) {
+                openMePage();
+            } else {
+                selectTab(0);
+            }
+        }
+    }
+
+    /** 聚映：从个人中心返回首页 */
+    public void backToHome() {
+        try {
+            selectTab(0);
+            currentSelected = 0;
+            sortFocused = 0;
+            if (mViewPager != null && mViewPager.getAdapter() != null && mViewPager.getAdapter().getCount() > 0) {
+                mViewPager.setCurrentItem(0, false);
+            }
+            applyPageChrome(0);
+            changeTop(false);
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    /** 聚映：底部 tab（0 首页 / 2 我的） */
+    private void selectTab(int which) {
+        if (tabHome != null) tabHome.setSelected(which == 0);
+        if (tabSearch != null) tabSearch.setSelected(false);
+        if (tabMe != null) tabMe.setSelected(which == 2);
+    }
+
+    private void refreshHomeAvatar() {
+        if (ivHomeAvatar == null) return;
+        android.graphics.Bitmap bm = AvatarUtil.loadCircle(this, (int) (36 * getResources().getDisplayMetrics().density));
+        if (bm != null) {
+            ivHomeAvatar.setImageBitmap(bm);
+        } else {
+            ivHomeAvatar.setImageResource(R.drawable.jy_avatar_default);
+        }
+    }
+
+    private void registerAvatarReceiver() {
+        if (avatarReceiver != null) return;
+        avatarReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, android.content.Intent intent) {
+                refreshHomeAvatar();
+            }
+        };
+        try {
+            IntentFilter filter = new IntentFilter("com.joying.AVATAR_CHANGED");
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(avatarReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                registerReceiver(avatarReceiver, filter);
+            }
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+
+    /** 聚映：没有订阅源时的首页空态 */
+    private void showEmptySource() {
+        try {
+            View v = findViewById(R.id.jyEmptyState);
+            if (v != null) {
+                v.bringToFront();
+                v.setVisibility(View.VISIBLE);
+            }
+            showSuccess();
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    private void hideEmptySource() {
+        try {
+            View v = findViewById(R.id.jyEmptyState);
+            if (v != null) v.setVisibility(View.GONE);
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    /** 聚映：弹出「配置地址」，填好即重载首页（与原版设置页同一入口） */
+    public void openApiDialog() {
+        showApiConfigDialog();
+    }
+
+    private void showApiConfigDialog() {
+        if (isFinishing()) return;
+        com.github.tvbox.osc.ui.dialog.ApiDialog dialog = new com.github.tvbox.osc.ui.dialog.ApiDialog(this);
+        org.greenrobot.eventbus.EventBus.getDefault().register(dialog);
+        dialog.setOnListener(new com.github.tvbox.osc.ui.dialog.ApiDialog.OnListener() {
+            @Override
+            public void onchange(String api) {
+                String oldApi = com.orhanobut.hawk.Hawk.get(HawkConfig.API_URL, "");
+                boolean apiChanged = !api.equals(oldApi);
+                com.orhanobut.hawk.Hawk.put(HawkConfig.API_URL, api);
+                // 聚映 0.1.18：只清图片/接口缓存，保留已下载的 csp 内核（按 jar 地址隔离，删了反而要重下 10 秒+）
+                com.github.tvbox.osc.util.JoyingCache.clearRuntimeCache(HomeActivity.this);
+                // 换了订阅源就重新挑首页站点（清掉上一次记住的站点 key）
+                if (apiChanged) {
+                    com.orhanobut.hawk.Hawk.put(HawkConfig.HOME_API, "");
+                }
+                com.orhanobut.hawk.Hawk.put(HawkConfig.API_HISTORY, buildApiHistory(api));
+                Toast.makeText(HomeActivity.this, "已导入订阅源，正在加载片库", Toast.LENGTH_SHORT).show();
+                // 聚映 0.1.17：就地重载，不重启进程/Activity（原来重启要白等 20 秒以上）
+                reloadInPlace();
+                if (apiChanged) {
+                    // 兜底：就地重载 12 秒还拿不到分类，才退回「重启一次」的老路子
+                    scheduleAutoReload(getApplicationContext());
+                }
+            }
+        });
+        dialog.setOnDismissListener(d -> {
+            try {
+                com.github.tvbox.osc.util.JoyingUi.lightStatusBar(HomeActivity.this);
+                org.greenrobot.eventbus.EventBus.getDefault().unregister(dialog);
+            } catch (Throwable th) {
+                th.printStackTrace();
+            }
+        });
+        dialog.show();
+    }
+
+    /** 聚映：把新地址写进配置历史，便于下次直接选 */
+    private java.util.ArrayList<String> buildApiHistory(String api) {
+        java.util.ArrayList<String> history = Hawk.get(HawkConfig.API_HISTORY, new java.util.ArrayList<String>());
+        if (history == null) history = new java.util.ArrayList<>();
+        history.remove(api);
+        history.add(0, api);
+        if (history.size() > 20) history = new java.util.ArrayList<>(history.subList(0, 20));
+        return history;
     }
 
     private void doExit() {
@@ -683,6 +1224,8 @@ public class HomeActivity extends BaseActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        refreshHomeAvatar();
+        registerAvatarReceiver();
 
         // takagen99 : Switch to show / hide source title
         SourceBean home = ApiConfig.get().getHomeSourceBean();
@@ -774,7 +1317,9 @@ public class HomeActivity extends BaseActivity {
 
     byte topHide = 0;
 
-    private void changeTop(boolean hide) {
+    private void changeTop(boolean hideRequest) {
+        // 聚映手机版：顶栏（搜索框+头像）常驻，不做收起动画，避免搜索栏偶发消失
+        final boolean hide = false;
         ViewObj viewObj = new ViewObj(topLayout, (ViewGroup.MarginLayoutParams) topLayout.getLayoutParams());
         AnimatorSet animatorSet = new AnimatorSet();
         animatorSet.addListener(new Animator.AnimatorListener() {
@@ -801,11 +1346,11 @@ public class HomeActivity extends BaseActivity {
         // Hide Top =======================================================
         if (hide && topHide == 0) {
             animatorSet.playTogether(ObjectAnimator.ofObject(viewObj, "marginTop", new IntEvaluator(),
-                            Integer.valueOf(AutoSizeUtils.mm2px(this.mContext, 20.0f)),
-                            Integer.valueOf(AutoSizeUtils.mm2px(this.mContext, 0.0f))),
+                            Integer.valueOf(0),
+                            Integer.valueOf(0)),
                     ObjectAnimator.ofObject(viewObj, "height", new IntEvaluator(),
-                            Integer.valueOf(AutoSizeUtils.mm2px(this.mContext, 50.0f)),
-                            Integer.valueOf(AutoSizeUtils.mm2px(this.mContext, 1.0f))),
+                            Integer.valueOf(AutoSizeUtils.dp2px(this.mContext, 56.0f)),
+                            Integer.valueOf(0)),
                     ObjectAnimator.ofFloat(this.topLayout, "alpha", 1.0f, 0.0f));
             animatorSet.setDuration(250);
             animatorSet.start();
@@ -820,11 +1365,11 @@ public class HomeActivity extends BaseActivity {
         // Show Top =======================================================
         if (!hide && topHide == 1) {
             animatorSet.playTogether(ObjectAnimator.ofObject(viewObj, "marginTop", new IntEvaluator(),
-                            Integer.valueOf(AutoSizeUtils.mm2px(this.mContext, 0.0f)),
-                            Integer.valueOf(AutoSizeUtils.mm2px(this.mContext, 20.0f))),
+                            Integer.valueOf(0),
+                            Integer.valueOf(0)),
                     ObjectAnimator.ofObject(viewObj, "height", new IntEvaluator(),
-                            Integer.valueOf(AutoSizeUtils.mm2px(this.mContext, 1.0f)),
-                            Integer.valueOf(AutoSizeUtils.mm2px(this.mContext, 50.0f))),
+                            Integer.valueOf(0),
+                            Integer.valueOf(AutoSizeUtils.dp2px(this.mContext, 56.0f))),
                     ObjectAnimator.ofFloat(this.topLayout, "alpha", 0.0f, 1.0f));
             animatorSet.setDuration(250);
             animatorSet.start();
@@ -840,8 +1385,15 @@ public class HomeActivity extends BaseActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (avatarReceiver != null) {
+            try { unregisterReceiver(avatarReceiver); } catch (Throwable ignored) {}
+            avatarReceiver = null;
+        }
         EventBus.getDefault().unregister(this);
-        AppManager.getInstance().appExit(0);
+        // 聚映 0.1.19：重载/重建首页的时间窗内不杀进程（否则用户看到的是「闪退」）
+        if (!jyInReloadGuard()) {
+            AppManager.getInstance().appExit(0);
+        }
         ControlManager.get().stopServer();
     }
 
@@ -861,23 +1413,21 @@ public class HomeActivity extends BaseActivity {
 
             TvRecyclerView tvRecyclerView = dialog.findViewById(R.id.list);
             tvRecyclerView.setLayoutManager(new V7GridLayoutManager(dialog.getContext(), spanCount));
-            ConstraintLayout cl_root = dialog.findViewById(R.id.cl_root);
-            ViewGroup.LayoutParams clp = cl_root.getLayoutParams();
-            if (spanCount != 1) {
-                clp.width = AutoSizeUtils.mm2px(dialog.getContext(), 400 + 260 * (spanCount - 1));
-            }
+            // 聚映 0.1.29：去掉按列数定宽（旧公式 3 列算出 920px，超过 900px 屏宽导致弹窗左右溢出、首列被裁），
+            // 宽度统一交给 match_parent + 左右 margin，由三列自适应均分
 
             dialog.setTip(getString(R.string.dia_source));
+            final SourceBean[] pendingHome = new SourceBean[]{ApiConfig.get().getHomeSourceBean()};
             dialog.setAdapter(tvRecyclerView, new SelectDialogAdapter.SelectDialogInterface<SourceBean>() {
                 @Override
                 public void click(SourceBean value, int pos) {
-                    ApiConfig.get().setSourceBean(value);
-                    reloadHome();
+                    // 点选只改临时选择，点「确认」才真正切换
+                    pendingHome[0] = value;
                 }
 
                 @Override
                 public String getDisplay(SourceBean val) {
-                    return val.getName();
+                    return SelectDialogAdapter.shortLabel(val.getName());
                 }
             }, new DiffUtil.ItemCallback<SourceBean>() {
                 @Override
@@ -890,6 +1440,17 @@ public class HomeActivity extends BaseActivity {
                     return oldItem.getKey().equals(newItem.getKey());
                 }
             }, sites, sites.indexOf(ApiConfig.get().getHomeSourceBean()));
+            dialog.setConfirmMode(new com.github.tvbox.osc.ui.dialog.SelectDialog.OnConfirmListener() {
+                @Override
+                public void onConfirm() {
+                    if (pendingHome[0] != null) {
+                        ApiConfig.get().setSourceBean(pendingHome[0]);
+                        // 聚映 0.1.29：切源后清运行期缓存 + 以 useCache=false 重建首页，避免有分类但信息流空白
+                        android.widget.Toast.makeText(HomeActivity.this, "已切换数据源，正在重新加载", android.widget.Toast.LENGTH_SHORT).show();
+                        reloadAfterSourceChanged(getApplicationContext());
+                    }
+                }
+            });
             dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
                 @Override
                 public void onDismiss(DialogInterface dialog) {
@@ -907,6 +1468,100 @@ public class HomeActivity extends BaseActivity {
         }
     }
 
+    private static final android.os.Handler JY_RELOAD_HANDLER = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static Runnable jyReloadTask = null;
+
+    /** 聚映：导入订阅源后延时自动重载一次（只清数据缓存，保留配置与内核缓存） */
+    private static long jySortReadyAt = 0L;
+
+    private static void scheduleAutoReload(final android.content.Context appCtx) {
+        if (jyReloadTask != null) {
+            JY_RELOAD_HANDLER.removeCallbacks(jyReloadTask);
+            jyReloadTask = null;
+        }
+        jySortReadyAt = 0L;
+        final long startAt = System.currentTimeMillis();
+        jyReloadTask = new Runnable() {
+            @Override
+            public void run() {
+                long elapsed = System.currentTimeMillis() - startAt;
+                boolean ready = jySortReadyAt > startAt;
+                // 聚映 0.1.17：就地重载已经出分类 → 撤销兜底；12 秒还没分类才重启兜底
+                if (ready) {
+                    jyReloadTask = null;
+                    com.github.tvbox.osc.util.JoyingLog.log("重载", "就地重载成功，撤销兜底重启");
+                    return;
+                }
+                if (elapsed >= 20000L) {
+                    com.github.tvbox.osc.util.JoyingLog.warn("重载", "就地重载 20 秒无分类，兜底重建首页（不杀进程）");
+                    doReload(appCtx);
+                    return;
+                }
+                JY_RELOAD_HANDLER.postDelayed(this, 500L);
+            }
+        };
+        JY_RELOAD_HANDLER.postDelayed(jyReloadTask, 500L);
+    }
+
+    /** 聚映 0.1.19：重载/重建首页的时间窗内，任何 Activity 销毁都不允许杀进程，否则用户看到的就是「闪退」 */
+    private static long jyReloadGuardUntil = 0L;
+
+    public static void jyGuardReload(long ms) {
+        jyReloadGuardUntil = System.currentTimeMillis() + ms;
+    }
+
+    public static boolean jyInReloadGuard() {
+        return System.currentTimeMillis() < jyReloadGuardUntil;
+    }
+
+    private static void doReload(final android.content.Context appCtx) {
+        jyReloadTask = null;
+        jyGuardReload(25000L);
+        try {
+                    com.github.tvbox.osc.util.JoyingCache.clearRuntimeCache(appCtx);
+                    Intent intent = new Intent(appCtx, HomeActivity.class);
+                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    Bundle bundle = new Bundle();
+                    bundle.putBoolean("useCache", true);
+                    intent.putExtras(bundle);
+                    appCtx.startActivity(intent);
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    /**
+     * 聚映 0.1.29：切换数据源后自动执行「个人中心-清除缓存并重新加载」的等效操作。
+     * 1）清运行期缓存（getCacheDir / getExternalCacheDir，不动 csp 内核与收藏历史）；
+     * 2）以 NEW_TASK | CLEAR_TASK 重建首页，且 useCache=false 强制按新源重拉配置；
+     * 3）复用 25 秒重载保护窗，窗口内 Activity 销毁不杀进程，避免用户看到「闪退」。
+     */
+    public static void reloadAfterSourceChanged(final android.content.Context appCtx) {
+        if (appCtx == null) return;
+        if (jyReloadTask != null) {
+            try {
+                JY_RELOAD_HANDLER.removeCallbacks(jyReloadTask);
+            } catch (Throwable ignored) {
+            }
+            jyReloadTask = null;
+        }
+        jySortReadyAt = 0L;
+        jyGuardReload(25000L);
+        try {
+            com.github.tvbox.osc.util.JoyingLog.log("切源", "清除运行期缓存并重建首页");
+            com.github.tvbox.osc.util.JoyingCache.clearRuntimeCache(appCtx);
+            Intent intent = new Intent(appCtx, HomeActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            Bundle bundle = new Bundle();
+            bundle.putBoolean("useCache", false);
+            intent.putExtras(bundle);
+            appCtx.startActivity(intent);
+        } catch (Throwable th) {
+            com.github.tvbox.osc.util.JoyingLog.error("切源", "重建首页失败 " + th);
+            th.printStackTrace();
+        }
+    }
+
     void reloadHome() {
         Intent intent = new Intent(getApplicationContext(), HomeActivity.class);
         intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
@@ -914,6 +1569,66 @@ public class HomeActivity extends BaseActivity {
         bundle.putBoolean("useCache", true);
         intent.putExtras(bundle);
         HomeActivity.this.startActivity(intent);
+    }
+
+    /** 聚映 0.1.19：导入订阅源后重建首页（不杀进程，走已验证的缓存加载链路，约 2-3 秒出片） */
+    void reloadInPlace() {
+        try {
+            com.github.tvbox.osc.util.JoyingLog.log("重载", "重建首页（不杀进程）");
+            jyGuardReload(25000L);
+            doReload(getApplicationContext());
+        } catch (Throwable th) {
+            com.github.tvbox.osc.util.JoyingLog.error("重载", "重建首页失败 " + th);
+        }
+    }
+
+    /** 聚映 0.1.17 旧实现（就地 reload，已弃用，保留备查） */
+    void reloadInPlaceOld() {
+        try {
+            com.github.tvbox.osc.util.JoyingLog.log("重载", "就地重载开始");
+            dataInitOk = false;
+            jarInitOk = false;
+            jySortReadyAt = 0L;
+            jyFallbackDone = false;
+            useCacheConfig = false;
+            currentSelected = 0;
+            mHandler.removeCallbacks(jySlowHintTask);
+            hideFilterPanel();
+            try { tvName.clearAnimation(); } catch (Throwable ignored) {}
+            try { fragments.clear(); } catch (Throwable ignored) {}
+            try {
+                if (sortAdapter != null) sortAdapter.setNewData(new java.util.ArrayList<>());
+            } catch (Throwable ignored) {}
+            try {
+                if (mViewPager != null) mViewPager.setAdapter(null);
+            } catch (Throwable ignored) {}
+            com.github.tvbox.osc.viewmodel.SourceViewModel.clearSortCache();
+            showLoading();
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        com.github.tvbox.osc.util.JoyingCache.clearRuntimeCache(getApplicationContext());
+                    } catch (Throwable th) {
+                        com.github.tvbox.osc.util.JoyingLog.error("重载", "清缓存失败 " + th);
+                    }
+                    com.github.tvbox.osc.util.JoyingLog.log("重载", "缓存已清，就地重新拉配置");
+                    mHandler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (isFinishing()) return;
+                            initData();
+                        }
+                    });
+                }
+            }).start();
+        } catch (Throwable th) {
+            com.github.tvbox.osc.util.JoyingLog.error("重载", "就地重载异常，退回重启 " + th);
+            try {
+                doReload(getApplicationContext());
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     private void refreshEmpty() {

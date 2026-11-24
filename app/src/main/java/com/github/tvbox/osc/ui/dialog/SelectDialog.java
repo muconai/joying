@@ -19,6 +19,11 @@ import java.util.List;
 
 public class SelectDialog<T> extends BaseDialog {
 
+    public interface OnConfirmListener {
+        /** 用户点了「确认」：此时才把临时选择真正应用 */
+        void onConfirm();
+    }
+
     private boolean muteCheck = false;
 
     public SelectDialog(@NonNull @NotNull Context context) {
@@ -38,6 +43,24 @@ public class SelectDialog<T> extends BaseDialog {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+    }
+
+    /** 多选/需要二次确认的场景：底部显示「确认」按钮，点它才应用并关闭 */
+    public void setConfirmMode(final OnConfirmListener listener) {
+        android.widget.TextView btn = findViewById(R.id.tvConfirm);
+        if (btn == null) return;
+        btn.setVisibility(android.view.View.VISIBLE);
+        btn.setOnClickListener(new android.view.View.OnClickListener() {
+            @Override
+            public void onClick(android.view.View v) {
+                try {
+                    if (listener != null) listener.onConfirm();
+                } catch (Throwable th) {
+                    th.printStackTrace();
+                }
+                dismiss();
+            }
+        });
     }
 
     public void setTip(String tip) {

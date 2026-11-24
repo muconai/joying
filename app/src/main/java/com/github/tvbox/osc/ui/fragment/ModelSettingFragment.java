@@ -97,11 +97,37 @@ public class ModelSettingFragment extends BaseLazyFragment {
 
     @Override
     protected int getLayoutResID() {
-        return R.layout.fragment_model;
+        return R.layout.fragment_model_jy;
+    }
+
+    /**
+     * 聚映：设置页精简 —— 隐藏语言、主题、换壁纸、重置壁纸、关于，以及设置里的「数据备份还原」
+     * （备份/恢复统一搬到 我的 - 编辑资料）。同时隐藏该行上方多余的分隔线，避免留白。
+     */
+    private void hideRetiredRows() {
+        int[] ids = new int[]{R.id.llLocale, R.id.llTheme, R.id.llWp, R.id.llWpRecovery, R.id.llBackup, R.id.llAbout};
+        for (int id : ids) {
+            try {
+                View row = findViewById(id);
+                if (row == null) continue;
+                View parent0 = (View) row.getParent();
+                if (parent0 instanceof ViewGroup) {
+                    ViewGroup group = (ViewGroup) parent0;
+                    int idx = group.indexOfChild(row);
+                    if (idx > 0) {
+                        View prev = group.getChildAt(idx - 1);
+                        if (!(prev instanceof ViewGroup)) prev.setVisibility(View.GONE);
+                    }
+                }
+                row.setVisibility(View.GONE);
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     @Override
     protected void init() {
+        hideRetiredRows();
         tvFastSearchText = findViewById(R.id.showFastSearchText);
         tvFastSearchText.setText(Hawk.get(HawkConfig.FAST_SEARCH_MODE, false) ? "已开启" : "已关闭");
         tvDebugOpen = findViewById(R.id.tvDebugOpen);
@@ -225,18 +251,16 @@ public class ModelSettingFragment extends BaseLazyFragment {
 
                     TvRecyclerView tvRecyclerView = dialog.findViewById(R.id.list);
                     tvRecyclerView.setLayoutManager(new V7GridLayoutManager(dialog.getContext(), spanCount));
-                    ConstraintLayout cl_root = dialog.findViewById(R.id.cl_root);
-                    ViewGroup.LayoutParams clp = cl_root.getLayoutParams();
-                    if (spanCount != 1) {
-                        clp.width = AutoSizeUtils.mm2px(dialog.getContext(), 400 + 260 * (spanCount - 1));
-                    }
+                    // 聚映 0.1.29：去掉按列数定宽（旧公式 3 列算出 920px，超过 900px 屏宽导致弹窗左右溢出、首列被裁），
+                    // 宽度统一交给 match_parent + 左右 margin，由三列自适应均分
 
                     dialog.setTip(getString(R.string.dia_source));
+                    final SourceBean[] pending = new SourceBean[]{ApiConfig.get().getHomeSourceBean()};
                     dialog.setAdapter(tvRecyclerView, new SelectDialogAdapter.SelectDialogInterface<SourceBean>() {
                         @Override
                         public void click(SourceBean value, int pos) {
-                            ApiConfig.get().setSourceBean(value);
-                            tvHomeApi.setText(ApiConfig.get().getHomeSourceBean().getName());
+                            // 点选只改临时选择，点「确认」才真正切换
+                            pending[0] = value;
                         }
 
                         @Override
@@ -254,6 +278,22 @@ public class ModelSettingFragment extends BaseLazyFragment {
                             return oldItem.getKey().equals(newItem.getKey());
                         }
                     }, sites, sites.indexOf(ApiConfig.get().getHomeSourceBean()));
+                    dialog.setConfirmMode(new SelectDialog.OnConfirmListener() {
+                        @Override
+                        public void onConfirm() {
+                            if (pending[0] != null) {
+                                ApiConfig.get().setSourceBean(pending[0]);
+                                tvHomeApi.setText(ApiConfig.get().getHomeSourceBean().getName());
+                                // 聚映 0.1.29：切源后清运行期缓存并重建首页（否则首页有分类胶囊但信息流空白）
+                                android.widget.Toast.makeText(mActivity, "已切换数据源，正在重新加载", android.widget.Toast.LENGTH_SHORT).show();
+                                try {
+                                    com.github.tvbox.osc.ui.activity.HomeActivity.reloadAfterSourceChanged(mActivity.getApplicationContext());
+                                } catch (Throwable th) {
+                                    th.printStackTrace();
+                                }
+                            }
+                        }
+                    });
                     dialog.show();
                 }
             }

@@ -9,7 +9,7 @@
         android:layout_width="@dimen/vs_480"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:background="@drawable/shape_dialog_bg_main">
+        android:background="@drawable/jy_dialog_bg">
 
         <TextView
             android:id="@+id/title"
@@ -18,13 +18,12 @@
             android:lineSpacingExtra="@dimen/ts_40"
             android:lineSpacingMultiplier="0"
             android:padding="@dimen/vs_20"
-            android:shadowColor="@color/color_FF000000"
             android:shadowDx="0"
             android:shadowDy="0"
             android:shadowRadius="5"
             android:singleLine="true"
             android:text="@string/dia_bkres"
-            android:textColor="@color/color_FFFFFF"
+            android:textColor="@color/jy_text"
             android:textSize="@dimen/ts_26"
             android:textStyle="bold"
             app:layout_constraintLeft_toLeftOf="parent"
@@ -49,12 +48,12 @@
                 android:layout_marginEnd="@dimen/vs_5"
                 android:layout_marginRight="@dimen/vs_5"
                 android:layout_weight="1"
-                android:background="@drawable/button_dialog_main"
+                android:background="@drawable/jy_dialog_btn"
                 android:focusable="true"
                 android:gravity="center"
                 android:padding="@dimen/vs_10"
                 android:text="立即备份"
-                android:textColor="@color/color_FFFFFF"
+                android:textColor="@color/jy_text"
                 android:textSize="@dimen/ts_22" />
 
             <TextView
@@ -65,12 +64,12 @@
                 android:layout_marginStart="@dimen/vs_5"
                 android:layout_marginLeft="@dimen/vs_5"
                 android:layout_weight="1"
-                android:background="@drawable/button_dialog_main"
+                android:background="@drawable/jy_dialog_btn"
                 android:focusable="true"
                 android:gravity="center"
                 android:padding="@dimen/vs_10"
                 android:text="存储权限"
-                android:textColor="@color/color_FFFFFF"
+                android:textColor="@color/jy_text"
                 android:textSize="@dimen/ts_22" />
         </LinearLayout>
 
@@ -81,13 +80,12 @@
             android:lineSpacingExtra="@dimen/ts_40"
             android:lineSpacingMultiplier="0"
             android:padding="@dimen/vs_20"
-            android:shadowColor="@color/color_FF000000"
             android:shadowDx="0"
             android:shadowDy="0"
             android:shadowRadius="5"
             android:singleLine="true"
             android:text="@string/dia_bkpkg"
-            android:textColor="@color/color_FFFFFF"
+            android:textColor="@color/jy_text"
             android:textSize="@dimen/ts_26"
             android:textStyle="bold"
             app:layout_constraintLeft_toLeftOf="parent"

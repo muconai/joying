@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <gradient android:type="linear" android:angle="315" android:startColor="#FFB05C" android:endColor="#FF4D6D" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/jy_ic_person" android:gravity="center" android:width="20dp" android:height="20dp" />
+</layer-list>

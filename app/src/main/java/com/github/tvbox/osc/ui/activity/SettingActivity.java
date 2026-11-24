@@ -55,8 +55,11 @@ public class SettingActivity extends BaseActivity {
 
     @Override
     protected void init() {
+        com.github.tvbox.osc.util.JoyingLog.log("页面", "进入设置");
         initView();
         initData();
+        View back = findViewById(R.id.llSettingBack);
+        if (back != null) back.setOnClickListener(v -> onBackPressed());
     }
 
     private void initView() {

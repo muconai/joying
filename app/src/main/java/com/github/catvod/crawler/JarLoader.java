@@ -36,7 +36,11 @@ public class JarLoader {
      *
      * @param cache
      */
+    /** 聚映 0.1.23：记录最近一次以 "main" 加载的 jar 路径，用于 getSpider 时复用，避免同一 jar 被加载两遍 */
+    private volatile String mainJarPath = "";
+
     public boolean load(String cache) {
+        mainJarPath = cache == null ? "" : cache;
         recentJarKey = "main";
         return loadClassLoader(cache, recentJarKey);
     }
@@ -172,7 +176,20 @@ public class JarLoader {
         }
         recentJarKey = jarKey;
         assert jarKey != null;
-        DexClassLoader classLoader = jarKey.equals("main")? classLoaders.get("main"):loadJarInternal(jarUrl, jarMd5, jarKey);
+        DexClassLoader classLoader;
+        if (jarKey.equals("main")) {
+            classLoader = classLoaders.get("main");
+        } else {
+            // 聚映 0.1.23：若这个 jar 正是 "main" 加载的那份，直接复用，省掉一次 1.9 秒的 dex 加载 + Init
+            String cachePath = App.getInstance().getFilesDir().getAbsolutePath() + "/csp/" + jarKey + ".jar";
+            if (!mainJarPath.isEmpty() && mainJarPath.equals(cachePath) && classLoaders.containsKey("main")) {
+                Log.i("JarLoader", "echo-getSpider 复用 main classLoader: " + key);
+                com.github.tvbox.osc.util.JoyingLog.log("内核", "复用已加载的内核，跳过二次加载");
+                classLoader = classLoaders.get("main");
+            } else {
+                classLoader = loadJarInternal(jarUrl, jarMd5, jarKey);
+            }
+        }
         if (classLoader == null) return new SpiderNull();
         try {
             Log.i("JarLoader", "echo-getSpider 加载spider: " + key);

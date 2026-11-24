@@ -105,4 +105,16 @@
 
     </array>
 
+    <!-- Joying 换肤 -->
+    <color name="jy_brand">#FF5A2C</color>
+    <color name="jy_bg_bottom">#FBF5EE</color>
+    <color name="jy_bg_top">#4B2F23</color>
+    <color name="jy_text">#2E2119</color>
+    <color name="jy_text_sub">#8C7466</color>
+    <color name="jy_text_50">#8C2E2119</color>
+    <color name="jy_chip_bg">#FFFFFF</color>
+    <color name="jy_chip_text">#6B5748</color>
+    <color name="jy_divider">#EFE3D7</color>
+    <color name="jy_white">#FFFFFF</color>
+    <color name="jy_overlay">#5226140A</color>
 </resources>

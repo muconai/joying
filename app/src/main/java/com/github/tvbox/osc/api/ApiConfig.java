@@ -2,6 +2,7 @@ package com.github.tvbox.osc.api;
 
 import static com.github.tvbox.osc.util.RegexUtils.getPattern;
 import android.app.Activity;
+import android.content.Intent;
 import android.net.Uri;
 import android.text.TextUtils;
 import android.util.Base64;
@@ -62,6 +63,10 @@ import com.github.tvbox.osc.util.LOG;
  * @description:
  */
 public class ApiConfig {
+    /** 聚映内置片库（苹果CMS 接口，不依赖爬虫内核，首屏秒出） */
+    public static final String JY_BUILTIN_KEY = "jyhome";
+    public static final String JY_BUILTIN_KEY2 = "jyhome2";
+
     private static ApiConfig instance;
     private final LinkedHashMap<String, SourceBean> sourceBeanList;
     private SourceBean mHomeSource;
@@ -141,13 +146,16 @@ public class ApiConfig {
         // Embedded Source : Update in Strings.xml if required
         String apiUrl = Hawk.get(HawkConfig.API_URL, HomeActivity.getRes().getString(R.string.app_source));
         if (apiUrl.isEmpty()) {
+            // 聚映：不预置任何订阅源，首启由用户自行导入
             callback.error("源地址为空");
             return;
         }
+        com.github.tvbox.osc.util.JoyingLog.log("配置", "加载 " + apiUrl + (useCache ? " (允许缓存)" : ""));
         File cache = new File(App.getInstance().getFilesDir().getAbsolutePath() + "/" + MD5.encode(apiUrl));
         if (useCache && cache.exists()) {
             try {
                 parseJson(apiUrl, cache);
+                com.github.tvbox.osc.util.JoyingLog.log("配置", "命中本地缓存，解析完成");
                 callback.success();
                 return;
             } catch (Throwable th) {
@@ -196,9 +204,11 @@ public class ApiConfig {
                             } catch (Throwable th) {
                                 th.printStackTrace();
                             }
+                            com.github.tvbox.osc.util.JoyingLog.log("配置", "下载并解析完成 " + json.length() + " 字节");
                             callback.success();
                         } catch (Throwable th) {
                             th.printStackTrace();
+                            com.github.tvbox.osc.util.JoyingLog.error("配置", "解析失败", th);
                             callback.error("解析配置失败");
                         }
                     }
@@ -206,6 +216,19 @@ public class ApiConfig {
                     @Override
                     public void onError(Response<String> response) {
                         super.onError(response);
+                        // 聚映：内置订阅地址拉不到时，用打包在 assets 里的同一份配置兜底
+                        try {
+                            java.io.InputStream is = App.getInstance().getAssets().open("jy_default_source.json");
+                            java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(is, "UTF-8"));
+                            StringBuilder sb = new StringBuilder();
+                            String line;
+                            while ((line = br.readLine()) != null) sb.append(line).append("\n");
+                            br.close();
+                            parseJson(apiUrl, sb.toString());
+                            callback.success();
+                            return;
+                        } catch (Throwable ignored) {
+                        }
                         if (cache.exists()) {
                             try {
                                 parseJson(apiUrl, cache);
@@ -234,16 +257,24 @@ public class ApiConfig {
                 });
     }
 
+    /** 聚映 0.1.20：本次内核是否「刚从网络下载」（新内核首次加载后爬虫状态不稳，需要再重建一次首页才出分类） */
+    public static boolean jyJarColdLoaded = false;
+
     public void loadJar(boolean useCache, String spider, LoadConfigCallback callback) {
+        final long jyJarStart = System.currentTimeMillis();
+        jyJarColdLoaded = false;
         String[] urls = spider.split(";md5;");
         String jarUrl = urls[0];
         String md5 = urls.length > 1 ? urls[1].trim() : "";
         File cache = new File(App.getInstance().getFilesDir().getAbsolutePath() + "/csp/"+MD5.string2MD5(jarUrl)+".jar");
+        com.github.tvbox.osc.util.JoyingLog.log("内核", "开始加载 " + javaShort(jarUrl) + " 缓存=" + (cache.exists() ? "有" : "无"));
         if (!md5.isEmpty() || useCache) {
             if (cache.exists() && (useCache || MD5.getFileMd5(cache).equalsIgnoreCase(md5))) {
                 if (jarLoader.load(cache.getAbsolutePath())) {
+                    com.github.tvbox.osc.util.JoyingLog.log("内核", "命中缓存，加载成功 " + (System.currentTimeMillis() - jyJarStart) + "ms");
                     callback.success();
                 } else {
+                    com.github.tvbox.osc.util.JoyingLog.error("内核", "命中缓存但加载失败");
                     callback.error("从缓存加载jar失败");
                 }
                 return;
@@ -251,11 +282,13 @@ public class ApiConfig {
         }else {
             if (Boolean.parseBoolean(jarCache) && cache.exists() && !FileUtils.isWeekAgo(cache)) {
                 if (jarLoader.load(cache.getAbsolutePath())) {
+                    com.github.tvbox.osc.util.JoyingLog.log("内核", "命中缓存(旧)，加载成功 " + (System.currentTimeMillis() - jyJarStart) + "ms");
                     callback.success();
                     return;
                 }
             }
         }
+        com.github.tvbox.osc.util.JoyingLog.log("内核", "缓存不可用，开始下载 " + javaShort(jarUrl));
 
         boolean isJarInImg = jarUrl.startsWith("img+");
         jarUrl = jarUrl.replace("img+", "");
@@ -299,22 +332,39 @@ public class ApiConfig {
                     }
 
                     @Override
-                    public void onSuccess(Response<File> response) {
-                        File file = response.body();
+                    public void onSuccess(final Response<File> response) {
+                        final File file = response.body();
+                        com.github.tvbox.osc.util.JoyingLog.log("内核", "下载完成 " + (file != null ? file.length() : 0) + " 字节 " + (System.currentTimeMillis() - jyJarStart) + "ms");
                         if (file != null && file.exists()) {
-                            try {
-                                if (jarLoader.load(file.getAbsolutePath())) {
-                                    callback.success();
-                                } else {
-                                    LOG.e("echo---jar Loader returned false");
-                                    callback.error("从网络上加载jar写入缓存后加载失败");
+                            // 聚映 0.1.23：加载 dex + Init 需要 ~2 秒，移到后台线程，避免主线程卡顿
+                            new Thread(new Runnable() {
+                                @Override
+                                public void run() {
+                                    final long t0 = System.currentTimeMillis();
+                                    boolean ok = false;
+                                    try {
+                                        ok = jarLoader.load(file.getAbsolutePath());
+                                    } catch (Throwable th) {
+                                        th.printStackTrace();
+                                    }
+                                    final boolean okFinal = ok;
+                                    final long cost = System.currentTimeMillis() - t0;
+                                    new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            if (okFinal) {
+                                                com.github.tvbox.osc.util.JoyingLog.log("内核", "加载成功 " + cost + "ms（后台线程，未卡 UI）");
+                                                jyJarColdLoaded = true;
+                                                callback.success();
+                                            } else {
+                                                com.github.tvbox.osc.util.JoyingLog.error("内核", "加载失败 " + cost + "ms");
+                                                callback.error("从网络上加载jar写入缓存后加载失败");
+                                            }
+                                        }
+                                    });
                                 }
-                            } catch (Exception e) {
-                                LOG.e("echo---jar Loader threw exception: " + e.getMessage());
-                                callback.error("JAR加载异常: " + e.getMessage());
-                            }
+                            }).start();
                         } else {
-                            LOG.e("echo---jar File not found");
                             callback.error("从网络上加载jar地址字节数据为空");
                         }
                     }
@@ -325,10 +375,82 @@ public class ApiConfig {
                         if (ex != null) {
                             LOG.i("echo---jar Request failed: " + ex.getMessage());
                         }
+                        com.github.tvbox.osc.util.JoyingLog.error("内核", "下载失败 " + (ex != null ? ex.toString() : "unknown") + " " + (System.currentTimeMillis() - jyJarStart) + "ms");
                         if(cache.exists())jarLoader.load(cache.getAbsolutePath());
                         callback.error(ex != null ? "从网络上加载jar失败：" + ex.getMessage() : "未知网络错误");
                     }
                 });
+    }
+
+    /** 聚映 0.1.21：冷内核就绪后 400ms 重建一次首页（此时内核已落缓存，命中 2ms，分类 1 秒即出） */
+    private void jyRebuildAfterColdJar() {
+        try {
+            com.github.tvbox.osc.util.JoyingLog.log("重载", "新内核就绪，立即重建首页（内核走缓存）");
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        HomeActivity.jyGuardReload(25000L);
+                        Intent intent = new Intent(App.getInstance(), HomeActivity.class);
+                        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                        intent.putExtra("useCache", true);
+                        App.getInstance().startActivity(intent);
+                        com.github.tvbox.osc.util.JoyingLog.log("重载", "重建已发出");
+                    } catch (Throwable th) {
+                        com.github.tvbox.osc.util.JoyingLog.error("重载", "重建失败 " + th);
+                    }
+                }
+            }, 400L);
+        } catch (Throwable th) {
+            com.github.tvbox.osc.util.JoyingLog.error("重载", "重建调度失败 " + th);
+        }
+    }
+
+    /** 聚映：日志里只保留 jar 地址的文件名，避免刷屏 */
+    private static String javaShort(String url) {
+        try {
+            if (url == null) return "";
+            int i = url.lastIndexOf('/');
+            return i >= 0 && i + 1 < url.length() ? url.substring(i + 1) : url;
+        } catch (Throwable th) {
+            return "";
+        }
+    }
+
+    /** 聚映：注入内置片库站点（type=1 苹果CMS，直连接口，不依赖 jar 爬虫） */
+    private void injectBuiltinSources() {
+        try {
+            if (!sourceBeanList.containsKey(JY_BUILTIN_KEY)) {
+                sourceBeanList.put(JY_BUILTIN_KEY, buildBuiltin(JY_BUILTIN_KEY, "聚映片库",
+                        "https://api.wujinapi.me/api.php/provide/vod/at/json"));
+            }
+            if (!sourceBeanList.containsKey(JY_BUILTIN_KEY2)) {
+                sourceBeanList.put(JY_BUILTIN_KEY2, buildBuiltin(JY_BUILTIN_KEY2, "聚映片库二",
+                        "https://api.ffzyapi.com/api.php/provide/vod/at/json"));
+            }
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    private SourceBean buildBuiltin(String key, String name, String api) {
+        SourceBean sb = new SourceBean();
+        sb.setKey(key);
+        sb.setName(name);
+        sb.setType(1);
+        sb.setApi(api);
+        sb.setSearchable(1);
+        sb.setQuickSearch(1);
+        sb.setFilterable(1);
+        sb.setHide(0);
+        sb.setPlayerUrl("");
+        sb.setExt("");
+        sb.setJar("");
+        sb.setPlayerType(-1);
+        sb.setCategories(new java.util.ArrayList<>());
+        sb.setClickSelector("");
+        sb.setStyle("");
+        return sb;
     }
 
     private void parseJson(String apiUrl, File f) throws Throwable {
@@ -356,6 +478,7 @@ public class ApiConfig {
         livePlayHeaders = infoJson.getAsJsonArray("livePlayHeaders");
         // 远端站点源
         SourceBean firstSite = null;
+        SourceBean firstDecl = null;
         JsonArray sites = infoJson.has("video") ? infoJson.getAsJsonObject("video").getAsJsonArray("sites") : infoJson.get("sites").getAsJsonArray();
         for (JsonElement opt : sites) {
             JsonObject obj = (JsonObject) opt;
@@ -382,15 +505,35 @@ public class ApiConfig {
             sb.setStyle(DefaultConfig.safeJsonString(obj, "style", ""));
             if (firstSite == null && sb.getHide() == 0)
                 firstSite = sb;
+            // 聚映：订阅源可用 site 上的 default=1 声明自己的默认站点
+            if (firstDecl == null && sb.getHide() == 0) {
+                try {
+                    if (obj.has("default") && obj.get("default").getAsInt() == 1) firstDecl = sb;
+                } catch (Throwable ignored) {
+                }
+            }
             sourceBeanList.put(siteKey, sb);
         }
+        injectBuiltinSources();
         if (sourceBeanList != null && sourceBeanList.size() > 0) {
             String home = Hawk.get(HawkConfig.HOME_API, "");
             SourceBean sh = getSource(home);
-            if (sh == null || sh.getHide() == 1)
-                setSourceBean(firstSite);
-            else
+            SourceBean builtin = getSource(JY_BUILTIN_KEY);
+            // 聚映：默认站点按订阅源自己的声明走（顶层 home 字段 > site 的 default=1 > 第一个非隐藏站点），
+            // 内置片库只在订阅源一个站点都没有时兜底；用户手动选过的站只要有效就一直保留
+            SourceBean declared = null;
+            try {
+                declared = getSource(DefaultConfig.safeJsonString(infoJson, "home", ""));
+            } catch (Throwable ignored) {
+            }
+            if (declared != null && declared.getHide() == 1) declared = null;
+            if (sh == null || sh.getHide() == 1
+                    || JY_BUILTIN_KEY.equals(sh.getKey()) || JY_BUILTIN_KEY2.equals(sh.getKey())) {
+                SourceBean fb = declared != null ? declared : (firstDecl != null ? firstDecl : firstSite);
+                setSourceBean(fb != null ? fb : builtin);
+            } else {
                 setSourceBean(sh);
+            }
         }
         // 需要使用vip解析的flag
         vipParseFlags = DefaultConfig.safeJsonStringList(infoJson, "flags");
@@ -733,7 +876,7 @@ public class ApiConfig {
     }
 
     public String getSpider() {
-        return spider;
+        return spider == null ? "" : spider;
     }
 
     public Spider getCSP(SourceBean sourceBean) {

@@ -9,7 +9,7 @@
         android:layout_width="@dimen/vs_480"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:background="@drawable/shape_dialog_bg_main"
+        android:background="@drawable/jy_dialog_bg"
         android:orientation="vertical">
 
         <LinearLayout
@@ -26,12 +26,11 @@
                 android:gravity="center"
                 android:lineSpacingExtra="@dimen/ts_40"
                 android:padding="@dimen/vs_20"
-                android:shadowColor="@color/color_FF000000"
                 android:shadowDx="0"
                 android:shadowDy="0"
                 android:shadowRadius="5"
                 android:singleLine="true"
-                android:textColor="@color/color_FFFFFF"
+                android:textColor="@color/jy_text"
                 android:textSize="@dimen/ts_26"
                 android:textStyle="bold"
                 tools:text="Subtitle Options" />
@@ -57,12 +56,12 @@
                     android:layout_marginLeft="@dimen/vs_5"
                     android:layout_marginEnd="@dimen/vs_5"
                     android:layout_marginRight="@dimen/vs_5"
-                    android:background="@drawable/button_dialog_main"
+                    android:background="@drawable/jy_dialog_btn"
                     android:focusable="true"
                     android:gravity="center"
                     android:padding="@dimen/vs_10"
                     android:text="Internal"
-                    android:textColor="@color/color_FFFFFF"
+                    android:textColor="@color/jy_text"
                     android:textSize="@dimen/ts_20" />
 
                 <TextView
@@ -74,12 +73,12 @@
                     android:layout_marginLeft="@dimen/vs_5"
                     android:layout_marginEnd="@dimen/vs_5"
                     android:layout_marginRight="@dimen/vs_5"
-                    android:background="@drawable/button_dialog_main"
+                    android:background="@drawable/jy_dialog_btn"
                     android:focusable="true"
                     android:gravity="center"
                     android:padding="@dimen/vs_10"
                     android:text="Local"
-                    android:textColor="@color/color_FFFFFF"
+                    android:textColor="@color/jy_text"
                     android:textSize="@dimen/ts_20" />
 
                 <TextView
@@ -91,12 +90,12 @@
                     android:layout_marginLeft="@dimen/vs_5"
                     android:layout_marginEnd="@dimen/vs_5"
                     android:layout_marginRight="@dimen/vs_5"
-                    android:background="@drawable/button_dialog_main"
+                    android:background="@drawable/jy_dialog_btn"
                     android:focusable="true"
                     android:gravity="center"
                     android:padding="@dimen/vs_10"
                     android:text="Remote"
-                    android:textColor="@color/color_FFFFFF"
+                    android:textColor="@color/jy_text"
                     android:textSize="@dimen/ts_20" />
             </LinearLayout>
 
@@ -121,12 +120,11 @@
                     android:layout_marginRight="@dimen/vs_10"
                     android:gravity="center"
                     android:padding="@dimen/vs_10"
-                    android:shadowColor="@color/color_FF000000"
                     android:shadowDx="0"
                     android:shadowDy="0"
                     android:shadowRadius="2"
                     android:text="@string/sub_size"
-                    android:textColor="@color/color_FFFFFF"
+                    android:textColor="@color/jy_text"
                     android:textSize="@dimen/ts_20"
                     android:textStyle="bold" />
 
@@ -148,12 +146,11 @@
                     android:layout_marginLeft="@dimen/vs_40"
                     android:layout_marginRight="@dimen/vs_40"
                     android:gravity="center"
-                    android:shadowColor="@color/color_FF000000"
                     android:shadowDx="0"
                     android:shadowDy="0"
                     android:shadowRadius="2"
                     android:text="16"
-                    android:textColor="@color/color_FFFFFF"
+                    android:textColor="@color/jy_text"
                     android:textSize="@dimen/ts_24"
                     android:textStyle="bold" />
 
@@ -190,12 +187,11 @@
                     android:layout_marginRight="@dimen/vs_10"
                     android:gravity="center"
                     android:padding="@dimen/vs_10"
-                    android:shadowColor="@color/color_FF000000"
                     android:shadowDx="0"
                     android:shadowDy="0"
                     android:shadowRadius="2"
                     android:text="@string/sub_style"
-                    android:textColor="@color/color_FFFFFF"
+                    android:textColor="@color/jy_text"
                     android:textSize="@dimen/ts_20"
                     android:textStyle="bold" />
 
@@ -209,7 +205,7 @@
                     android:padding="@dimen/vs_8"
                     app:srcCompat="@drawable/scrollviewleft" />
 
-                <!--android:shadowColor="@color/color_FF000000"-->
+                <!--android:shadowColor="@color/jy_text_sub"-->
                 <com.github.tvbox.osc.subtitle.widget.SimpleSubtitleView
                     android:id="@+id/subtitleStyleText"
                     android:layout_width="@dimen/vs_95"
@@ -219,7 +215,7 @@
                     android:layout_marginRight="@dimen/vs_40"
                     android:gravity="center"
                     android:text="@string/sub_style_text"
-                    android:textColor="@color/color_FFFFFF"
+                    android:textColor="@color/jy_text"
                     android:textSize="@dimen/ts_24"
                     android:textStyle="bold" />
 
@@ -256,12 +252,11 @@
                     android:layout_marginRight="@dimen/vs_10"
                     android:gravity="center"
                     android:padding="@dimen/vs_10"
-                    android:shadowColor="@color/color_FF000000"
                     android:shadowDx="0"
                     android:shadowDy="0"
                     android:shadowRadius="2"
                     android:text="@string/sub_delay"
-                    android:textColor="@color/color_FFFFFF"
+                    android:textColor="@color/jy_text"
                     android:textSize="@dimen/ts_20"
                     android:textStyle="bold" />
 
@@ -283,12 +278,11 @@
                     android:layout_marginLeft="@dimen/vs_40"
                     android:layout_marginRight="@dimen/vs_40"
                     android:gravity="center"
-                    android:shadowColor="@color/color_FF000000"
                     android:shadowDx="0"
                     android:shadowDy="0"
                     android:shadowRadius="2"
                     android:text="16"
-                    android:textColor="@color/color_FFFFFF"
+                    android:textColor="@color/jy_text"
                     android:textSize="@dimen/ts_24"
                     android:textStyle="bold" />
 

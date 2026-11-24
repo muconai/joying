@@ -61,8 +61,44 @@ public class App extends MultiDexApplication {
     @Override
     public void onCreate() {
         super.onCreate();
+        // 探针：完全独立的原生写法，用于判断 Application.onCreate 是否真的跑过
+        try {
+            java.io.File pf = new java.io.File(getFilesDir(), "boot_probe.txt");
+            java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("MM-dd HH:mm:ss", java.util.Locale.US);
+            java.io.FileOutputStream fos = new java.io.FileOutputStream(pf, true);
+            fos.write((fmt.format(new java.util.Date()) + " boot pid=" + android.os.Process.myPid() + "\n").getBytes("UTF-8"));
+            fos.flush();
+            fos.close();
+        } catch (Throwable ignored) {
+        }
+        com.github.tvbox.osc.util.CrashHandler.install(this);
+        // 聚映：调试期运行日志（放在最前，避免被后续初始化异常打断）
         SubtitleHelper.initSubtitleColor(this);
+        try {
+            com.github.tvbox.osc.util.JoyingLog.init(this);
+            com.github.tvbox.osc.util.JoyingLog.sessionStart(this);
+            com.github.tvbox.osc.util.JoyingLog.log("APP", "进程启动 Application.onCreate");
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
         initParams();
+        // 聚映：0.1.11 起不再预置任何订阅源，已装过的设备也清空一次，回到空态由用户自行导入
+        try {
+            if (!Hawk.get("jy_no_default_v11", false)) {
+                Hawk.put("jy_no_default_v11", true);
+                Hawk.put(HawkConfig.API_URL, "");
+                Hawk.delete(HawkConfig.HOME_API);
+            }
+        } catch (Throwable ignored) {
+        }
+        // 聚映：上次未捕获崩溃过 → 清掉爬虫缓存并把首页降级回内置片库，避免反复闪退
+        try {
+            if (com.github.tvbox.osc.util.CrashHandler.readLast(this) != null) {
+                com.github.tvbox.osc.util.JoyingCache.clearSourceCache(this);
+                Hawk.put(HawkConfig.HOME_API, com.github.tvbox.osc.api.ApiConfig.JY_BUILTIN_KEY);
+            }
+        } catch (Throwable ignored) {
+        }
         // takagen99 : Initialize Locale
         initLocale();
         // OKGo

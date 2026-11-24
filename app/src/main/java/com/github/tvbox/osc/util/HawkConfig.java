@@ -21,6 +21,7 @@ public class HawkConfig {
     // Settings
     public static final String DEBUG_OPEN = "debug_open";
     public static final String HOME_API = "home_api";
+    public static final String JY_FAST_HOME = "jy_fast_home";
     public static final String HOME_REC = "home_rec";                    // 0 豆瓣 1 推荐 2 历史
     public static final String HOME_REC_STYLE = "home_rec_style";        // true=Grid, false=Line
     public static final String HOME_NUM = "home_num";                    // No. of History
@@ -72,6 +73,9 @@ public class HawkConfig {
     public static final String LIVE_SHOW_TIME = "live_show_time";
     public static final String LIVE_SKIP_PASSWORD = "live_skip_password";
     public static final String LIVE_PLAYER_TYPE = "live_player_type"; // 0 系统 1 ijk 2 exo
+
+    // 聚映：本地用户资料
+    public static final String USER_NICK = "jy_user_nick";
 
     public static boolean isDebug() {
         return Hawk.get(DEBUG_OPEN, false);

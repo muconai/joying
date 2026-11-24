@@ -124,6 +124,13 @@ public class AppManager {
     }
 
     public void appExit(int code) {
+        // 聚映 0.1.19：首页重载/重建期间禁止杀进程，避免用户看到「闪退」
+        try {
+            if (com.github.tvbox.osc.ui.activity.HomeActivity.jyInReloadGuard()) {
+                return;
+            }
+        } catch (Throwable ignored) {
+        }
         try {
             finishAllActivity();
             android.os.Process.killProcess(android.os.Process.myPid());

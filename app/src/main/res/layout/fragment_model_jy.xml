@@ -1,0 +1,840 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/jy_bg_gradient"
+    android:fillViewport="true"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingLeft="14dp"
+        android:paddingTop="6dp"
+        android:paddingRight="14dp"
+        android:paddingBottom="24dp">
+
+        <!-- 配置地址 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/jy_card_bg"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingLeft="14dp"
+            android:paddingRight="10dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp">
+
+            <LinearLayout
+                android:id="@+id/llApi"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="配置地址"
+                    android:textColor="@color/jy_text"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tvApi"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:textColor="@color/jy_text_sub"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/llApiHistory"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/jy_ic_round_btn"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:src="@drawable/jy_ic_refresh" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 首页 -->
+        <TextView
+            android:id="@+id/llHomeSettings"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="6dp"
+            android:layout_marginTop="14dp"
+            android:layout_marginBottom="6dp"
+            android:text="首页"
+            android:textColor="@color/jy_text_sub"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/jy_card_bg"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/llHomeApi"
+                style="@style/JySettingRow"
+                android:layout_height="52dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="数据源"
+                    android:textColor="@color/jy_text"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tvHomeApi"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:maxWidth="180dp"
+                    android:singleLine="true"
+                    android:ellipsize="end"
+                    android:textColor="@color/jy_text_sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/jy_ic_arrow" />
+            </LinearLayout>
+
+            <View style="@style/JySettingDivider" />
+
+            <LinearLayout
+                android:id="@+id/llHomeShow"
+                style="@style/JySettingRow"
+                android:layout_height="52dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="数据源显示"
+                    android:textColor="@color/jy_text"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tvHomeShow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:textColor="@color/jy_text_sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/jy_ic_arrow" />
+            </LinearLayout>
+
+            <View style="@style/JySettingDivider" />
+
+            <LinearLayout
+                android:id="@+id/llHomeIcon"
+                style="@style/JySettingRow"
+                android:layout_height="52dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="首页图标"
+                    android:textColor="@color/jy_text"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tvHomeIcon"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:textColor="@color/jy_text_sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/jy_ic_arrow" />
+            </LinearLayout>
+
+            <View style="@style/JySettingDivider" />
+
+            <LinearLayout
+                android:id="@+id/llHomeRec"
+                style="@style/JySettingRow"
+                android:layout_height="52dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="推荐站点排"
+                    android:textColor="@color/jy_text"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tvHomeRec"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:textColor="@color/jy_text_sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/jy_ic_arrow" />
+            </LinearLayout>
+
+            <View style="@style/JySettingDivider" />
+
+            <LinearLayout
+                android:id="@+id/llHomeLive"
+                style="@style/JySettingRow"
+                android:layout_height="52dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="启动时进直播"
+                    android:textColor="@color/jy_text"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tvHomeDefaultShow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:textColor="@color/jy_text_sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/jy_ic_arrow" />
+            </LinearLayout>
+
+            <View style="@style/JySettingDivider" />
+
+            <LinearLayout
+                android:id="@+id/llHomeNum"
+                style="@style/JySettingRow"
+                android:layout_height="52dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="历史条数"
+                    android:textColor="@color/jy_text"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tvHomeNum"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:textColor="@color/jy_text_sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/jy_ic_arrow" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 播放器 -->
+        <TextView
+            android:id="@+id/llPlayerSettings"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="6dp"
+            android:layout_marginTop="14dp"
+            android:layout_marginBottom="6dp"
+            android:text="播放器"
+            android:textColor="@color/jy_text_sub"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/jy_card_bg"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/showPreview"
+                style="@style/JySettingRow"
+                android:layout_height="52dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="窗口预览"
+                    android:textColor="@color/jy_text"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/showPreviewText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:textColor="@color/jy_text_sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/jy_ic_arrow" />
+            </LinearLayout>
+
+            <View style="@style/JySettingDivider" />
+
+            <LinearLayout
+                android:id="@+id/llScale"
+                style="@style/JySettingRow"
+                android:layout_height="52dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="画面缩放"
+                    android:textColor="@color/jy_text"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tvScaleType"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:textColor="@color/jy_text_sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/jy_ic_arrow" />
+            </LinearLayout>
+
+            <View style="@style/JySettingDivider" />
+
+            <LinearLayout
+                android:id="@+id/llPlay"
+                style="@style/JySettingRow"
+                android:layout_height="52dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="播放器内核"
+                    android:textColor="@color/jy_text"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tvPlay"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:textColor="@color/jy_text_sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/jy_ic_arrow" />
+            </LinearLayout>
+
+            <View style="@style/JySettingDivider" />
+
+            <LinearLayout
+                android:id="@+id/llMediaSetting"
+                style="@style/JySettingRow"
+                android:layout_height="52dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="播放器设置"
+                    android:textColor="@color/jy_text"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tvMediaCodec"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:textColor="@color/jy_text_sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/jy_ic_arrow" />
+            </LinearLayout>
+
+            <View style="@style/JySettingDivider" />
+
+            <LinearLayout
+                android:id="@+id/llBackgroundPlay"
+                style="@style/JySettingRow"
+                android:layout_height="52dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="后台播放"
+                    android:textColor="@color/jy_text"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tvBackgroundPlayType"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:textColor="@color/jy_text_sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/jy_ic_arrow" />
+            </LinearLayout>
+
+            <View style="@style/JySettingDivider" />
+
+            <LinearLayout
+                android:id="@+id/llVideoPurify"
+                style="@style/JySettingRow"
+                android:layout_height="52dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="广告过滤"
+                    android:textColor="@color/jy_text"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tvVideoPurifyText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:textColor="@color/jy_text_sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/jy_ic_arrow" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 系统 -->
+        <TextView
+            android:id="@+id/llSystemSettings"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="6dp"
+            android:layout_marginTop="14dp"
+            android:layout_marginBottom="6dp"
+            android:text="系统"
+            android:textColor="@color/jy_text_sub"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/jy_card_bg"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/llLocale"
+                style="@style/JySettingRow"
+                android:layout_height="52dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="语言"
+                    android:textColor="@color/jy_text"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tvLocale"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:textColor="@color/jy_text_sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/jy_ic_arrow" />
+            </LinearLayout>
+
+            <View style="@style/JySettingDivider" />
+
+            <LinearLayout
+                android:id="@+id/llTheme"
+                style="@style/JySettingRow"
+                android:layout_height="52dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="主题"
+                    android:textColor="@color/jy_text"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tvTheme"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:textColor="@color/jy_text_sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/jy_ic_arrow" />
+            </LinearLayout>
+
+            <View style="@style/JySettingDivider" />
+
+            <LinearLayout
+                android:id="@+id/llWp"
+                style="@style/JySettingRow"
+                android:layout_height="52dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="换壁纸"
+                    android:textColor="@color/jy_text"
+                    android:textSize="15sp" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/jy_ic_arrow" />
+            </LinearLayout>
+
+            <View style="@style/JySettingDivider" />
+
+            <LinearLayout
+                android:id="@+id/llWpRecovery"
+                style="@style/JySettingRow"
+                android:layout_height="52dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="重置壁纸"
+                    android:textColor="@color/jy_text"
+                    android:textSize="15sp" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/jy_ic_arrow" />
+            </LinearLayout>
+
+            <View style="@style/JySettingDivider" />
+
+            <LinearLayout
+                android:id="@+id/llRender"
+                style="@style/JySettingRow"
+                android:layout_height="52dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="渲染方式"
+                    android:textColor="@color/jy_text"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tvRenderType"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:textColor="@color/jy_text_sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/jy_ic_arrow" />
+            </LinearLayout>
+
+            <View style="@style/JySettingDivider" />
+
+            <LinearLayout
+                android:id="@+id/llSearchView"
+                style="@style/JySettingRow"
+                android:layout_height="52dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="搜索展示"
+                    android:textColor="@color/jy_text"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tvSearchView"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:textColor="@color/jy_text_sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/jy_ic_arrow" />
+            </LinearLayout>
+
+            <View style="@style/JySettingDivider" />
+
+            <LinearLayout
+                android:id="@+id/llParseWebVew"
+                style="@style/JySettingRow"
+                android:layout_height="52dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="嗅探 Webview"
+                    android:textColor="@color/jy_text"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tvParseWebView"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:textColor="@color/jy_text_sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/jy_ic_arrow" />
+            </LinearLayout>
+
+            <View style="@style/JySettingDivider" />
+
+            <LinearLayout
+                android:id="@+id/llDns"
+                style="@style/JySettingRow"
+                android:layout_height="52dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="安全 DNS"
+                    android:textColor="@color/jy_text"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tvDns"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:textColor="@color/jy_text_sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/jy_ic_arrow" />
+            </LinearLayout>
+
+            <View style="@style/JySettingDivider" />
+
+            <LinearLayout
+                android:id="@+id/llBackup"
+                style="@style/JySettingRow"
+                android:layout_height="52dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="数据备份还原"
+                    android:textColor="@color/jy_text"
+                    android:textSize="15sp" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/jy_ic_arrow" />
+            </LinearLayout>
+
+            <View style="@style/JySettingDivider" />
+
+            <LinearLayout
+                android:id="@+id/llReset"
+                style="@style/JySettingRow"
+                android:layout_height="52dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="重置"
+                    android:textColor="@color/jy_text"
+                    android:textSize="15sp" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/jy_ic_arrow" />
+            </LinearLayout>
+
+            <View style="@style/JySettingDivider" />
+
+            <LinearLayout
+                android:id="@+id/showFastSearch"
+                style="@style/JySettingRow"
+                android:layout_height="52dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="聚搜"
+                    android:textColor="@color/jy_text"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/showFastSearchText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:textColor="@color/jy_text_sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/jy_ic_arrow" />
+            </LinearLayout>
+
+            <View style="@style/JySettingDivider" />
+
+            <LinearLayout
+                android:id="@+id/llAbout"
+                style="@style/JySettingRow"
+                android:layout_height="52dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="关于"
+                    android:textColor="@color/jy_text"
+                    android:textSize="15sp" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/jy_ic_arrow" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 调试（连按 0000 显示） -->
+        <LinearLayout
+            android:id="@+id/llDebug"
+            style="@style/JySettingRow"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/jy_card_bg"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="调试模式"
+                android:textColor="@color/jy_text"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/tvDebugOpen"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:textColor="@color/jy_text_sub"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <View
+            android:id="@+id/llBlank"
+            android:layout_width="match_parent"
+            android:layout_height="1dp" />
+    </LinearLayout>
+</ScrollView>

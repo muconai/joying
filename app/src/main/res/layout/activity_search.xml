@@ -1,232 +1,233 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 搜索略缩图页面 -->
+<!-- 搜索页面 手机浅色版 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="horizontal">
+    android:background="@drawable/jy_bg_gradient"
+    android:orientation="vertical">
 
+    <!-- 顶部：返回 + 搜索框 + 搜索 -->
     <LinearLayout
-        android:layout_width="@dimen/vs_420"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:padding="@dimen/vs_20">
+        android:id="@+id/jySearchTop"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="0dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="16dp"
+        android:paddingTop="8dp"
+        android:paddingRight="12dp"
+        android:paddingBottom="6dp">
+
+        <ImageView
+            android:id="@+id/jySearchBack"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="@drawable/jy_ic_round_btn"
+            android:padding="8dp"
+            android:src="@drawable/jy_ic_back" />
 
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/vs_5"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_marginLeft="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/jy_search_box"
             android:gravity="center_vertical"
-            android:orientation="vertical">
-            	
-            <TextView
-                android:id="@+id/filterBtn"
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/vs_50"
+            android:orientation="horizontal"
+            android:paddingLeft="14dp"
+            android:paddingRight="8dp">
+
+            <com.github.tvbox.osc.ui.tv.widget.CustomEditText
+                android:id="@+id/etSearch"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/shape_user_focus"
-                android:focusable="true"
-                android:gravity="center"
-                android:text="@string/global_search"
-                android:textColor="@android:color/white"
-                android:textSize="@dimen/ts_20" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/vs_50"
-                android:layout_marginTop="@dimen/vs_10"
-                android:orientation="horizontal">
-                	
-                <com.github.tvbox.osc.ui.tv.widget.CustomEditText
-                    android:id="@+id/etSearch"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/vs_50"
-                    android:layout_marginEnd="@dimen/vs_10"
-                    android:layout_marginRight="@dimen/vs_10"
-                    android:layout_weight="1"
-                    android:background="@drawable/input_search"
-                    android:hint="@string/act_search_txt"
-                    android:inputType="text"
-                    android:singleLine="true"
-                    android:imeOptions="actionDone"
-                    android:maxLines="1"
-                    android:paddingLeft="@dimen/vs_10"
-                    android:paddingRight="@dimen/vs_10"
-                    android:textColor="@android:color/white"
-                    android:textColorHint="#70FFFFFF"
-                    android:textSize="@dimen/ts_20" />
-
-                <ImageView
-                    android:id="@+id/tvSearchCheckbox"
-                    android:layout_width="@dimen/vs_50"
-                    android:layout_height="@dimen/vs_50"
-                    android:layout_gravity="center"
-                    android:layout_margin="@dimen/vs_2"
-                    android:background="@drawable/shape_user_focus"
-                    android:focusable="true"
-                    android:padding="@dimen/vs_5"
-                    android:src="@drawable/icon_filter" />
-
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/vs_50"
-                android:layout_marginTop="@dimen/vs_10"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/tvSearch"
-                    android:layout_width="0mm"
-                    android:layout_height="@dimen/vs_50"
-                    android:layout_weight="1"
-                    android:background="@drawable/shape_user_focus"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:text="@string/act_search"
-                    android:textColor="@android:color/white"
-                    android:textSize="@dimen/ts_20" />
-
-                <Space
-                    android:layout_width="@dimen/vs_10"
-                    android:layout_height="wrap_content" />
-
-                <TextView
-                    android:id="@+id/tvClear"
-                    android:layout_width="0mm"
-                    android:layout_height="@dimen/vs_50"
-                    android:layout_weight="1"
-                    android:background="@drawable/shape_user_focus"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:text="@string/act_search_clr"
-                    android:textColor="@android:color/white"
-                    android:textSize="@dimen/ts_20" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <com.github.tvbox.osc.ui.tv.widget.SearchKeyboard
-            android:id="@+id/keyBoardRoot"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent" />
-
-        <LinearLayout
-            android:id="@+id/remoteRoot"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
+                android:background="@null"
+                android:hint="@string/act_search_txt"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:textColor="@color/jy_text"
+                android:textColorHint="@color/jy_text_sub"
+                android:textSize="14sp" />
 
             <TextView
-                android:id="@+id/tvAddress"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="@dimen/vs_20"
-                android:gravity="center_horizontal"
-                android:lineSpacingMultiplier="1.4"
-                android:textColor="@android:color/white"
-                android:textSize="@dimen/ts_20" />
-
-            <ImageView
-                android:id="@+id/ivQRCode"
-                android:layout_width="300mm"
-                android:layout_height="300mm"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="20mm" />
+                android:id="@+id/tvClear"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:gravity="center"
+                android:text="×"
+                android:textColor="@color/jy_text_sub"
+                android:textSize="18sp" />
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvSearch"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:gravity="center"
+            android:paddingLeft="10dp"
+            android:paddingRight="4dp"
+            android:text="搜索"
+            android:textColor="@color/jy_brand"
+            android:textSize="15sp" />
     </LinearLayout>
 
+    <!-- 搜索范围（全局/默认源/自定义源，三选一） -->
     <LinearLayout
-        android:id="@+id/llWord"
-        android:layout_width="@dimen/vs_260"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:paddingTop="@dimen/vs_20"
-        android:paddingBottom="@dimen/vs_20">
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="16dp"
+        android:paddingTop="2dp"
+        android:paddingRight="16dp"
+        android:paddingBottom="10dp">
 
-        <TextView           
-            android:id="@+id/mHotSearch_text"
-            android:layout_width="match_parent"
+        <TextView
+            android:id="@+id/filterBtn"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:background="@drawable/jy_chip_bg"
+            android:gravity="center"
+            android:maxWidth="240dp"
+            android:paddingLeft="12dp"
+            android:paddingRight="12dp"
+            android:singleLine="true"
+            android:text="@string/global_search"
+            android:textColor="@color/jy_chip_text"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tvScopeHint"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginBottom="@dimen/vs_10"
-            android:text="@string/act_search_trend"
-            android:textAlignment="viewStart"
-            android:textColor="@android:color/white"
-            android:textSize="@dimen/ts_22" />
-
-        <com.owen.tvrecyclerview.widget.TvRecyclerView
-            android:id="@+id/mGridViewWord"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            app:tv_horizontalSpacingWithMargins="@dimen/vs_5"
-            app:tv_selectedItemIsCentered="true"
-            app:tv_verticalSpacingWithMargins="@dimen/vs_5" />
+            android:layout_marginLeft="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:text=""
+            android:textColor="@color/jy_text_sub"
+            android:textSize="11sp" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/llLayout"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:orientation="vertical"
-        android:padding="@dimen/vs_20">
-        
+        android:paddingLeft="16dp"
+        android:paddingRight="16dp">
+
+        <!-- 搜索历史（置于页面首块，紧跟搜索范围下方） -->
         <RelativeLayout
             android:id="@+id/search_tips"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_below="@+id/ll_search_layout">
+            android:layout_marginTop="2dp"
+            android:layout_marginBottom="6dp">
 
             <TextView
-                android:textColor="@android:color/white"
                 android:id="@+id/title_history"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginLeft="@dimen/vs_20"
-                android:textSize="@dimen/ts_22"
-                android:text="搜索历史" />
+                android:layout_centerVertical="true"
+                android:text="搜索历史"
+                android:textColor="@color/jy_text_sub"
+                android:textSize="13sp" />
 
-            <ImageView                
+            <ImageView
                 android:id="@+id/clear_history"
-                android:layout_width="@dimen/vs_50"
-                android:layout_height="@dimen/vs_50"
-                android:gravity="center"
-                android:background="@drawable/shape_user_focus"
-                android:focusable="true"
-                android:focusableInTouchMode="false"
-                android:padding="@dimen/vs_5"
-                android:layout_marginRight="@dimen/vs_20"              
-                android:src="@drawable/icon_delete"
-                android:layout_alignParentRight="true" />
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_alignParentRight="true"
+                android:layout_centerVertical="true"
+                android:padding="4dp"
+                android:src="@drawable/icon_delete" />
         </RelativeLayout>
 
         <com.yang.flowlayoutlibrary.FlowLayout
             android:id="@+id/tv_history"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="@dimen/vs_20"
-            android:layout_marginTop="@dimen/vs_20"
-            android:layout_marginRight="@dimen/vs_20"
-            app:backgroundResource="@drawable/shape_user_focus"
-            app:horizontalSpacing="@dimen/vs_20"
-            app:itemColor="@android:color/white"
-            app:itemSize="@dimen/vs_20"
-            app:textPaddingH="@dimen/vs_20"
-            app:textPaddingV="@dimen/vs_10"
-            app:verticalSpacing="@dimen/vs_20" />        
+            android:layout_marginTop="2dp"
+            app:backgroundResource="@drawable/jy_chip_bg"
+            app:itemColor="@color/jy_chip_text" />
+
+        <!-- 热门搜索（0.1.15 起隐藏，仅保留控件以兼容原逻辑） -->
+        <LinearLayout
+            android:id="@+id/llWord"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/mHotSearch_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:layout_marginBottom="4dp"
+                android:text="@string/act_search_trend"
+                android:textColor="@color/jy_text_sub"
+                android:textSize="13sp" />
+
+            <com.owen.tvrecyclerview.widget.TvRecyclerView
+                android:id="@+id/mGridViewWord"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:paddingBottom="8dp"
+                app:tv_horizontalSpacingWithMargins="7mm"
+                app:tv_selectedItemIsCentered="true"
+                app:tv_verticalSpacingWithMargins="6mm" />
+        </LinearLayout>
 
         <com.owen.tvrecyclerview.widget.TvRecyclerView
             android:id="@+id/mGridView"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
             android:clipChildren="false"
             android:clipToPadding="false"
+            android:paddingBottom="8dp"
             android:visibility="invisible"
-            android:padding="@dimen/vs_25"
-            app:tv_horizontalSpacingWithMargins="@dimen/vs_5"
-            app:tv_verticalSpacingWithMargins="@dimen/vs_5"
-            app:tv_selectedItemIsCentered="true" />
+            app:tv_horizontalSpacingWithMargins="7mm"
+            app:tv_selectedItemIsCentered="true"
+            app:tv_verticalSpacingWithMargins="6mm" />
     </LinearLayout>
+
+    <!-- 保留控件（手机端隐藏） -->
+    <com.github.tvbox.osc.ui.tv.widget.SearchKeyboard
+        android:id="@+id/keyBoardRoot"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:visibility="gone" />
+
+    <FrameLayout
+        android:id="@+id/remoteRoot"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tvAddress"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/jy_text"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <ImageView
+            android:id="@+id/ivQRCode"
+            android:layout_width="120dp"
+            android:layout_height="120dp"
+            android:visibility="gone" />
+    </FrameLayout>
 </LinearLayout>

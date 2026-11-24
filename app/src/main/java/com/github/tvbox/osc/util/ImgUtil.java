@@ -120,6 +120,32 @@ public class ImgUtil {
         load(url, view, roundingRadius,0,0);
     }
 
+    /** 聚映：按原图比例显示（不裁切），高度随图片比例自适应 */
+    public static void loadFit(String url, ImageView view, int roundingRadiusDp) {
+        view.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        if (TextUtils.isEmpty(url)) {
+            view.setImageResource(R.drawable.img_loading_placeholder);
+            return;
+        }
+        int px = (int) (roundingRadiusDp * view.getResources().getDisplayMetrics().density);
+        RequestOptions requestOptions = new RequestOptions()
+            .format(DecodeFormat.PREFER_RGB_565)
+            .diskCacheStrategy(getDiskCacheStrategy(4))
+            .dontAnimate()
+            .transform(new RoundedCorners(px > 0 ? px : 1));
+        try {
+            Glide.with(App.getInstance())
+                .asBitmap()
+                .load(getUrl(url))
+                .error(R.drawable.img_loading_placeholder)
+                .placeholder(R.drawable.img_loading_placeholder)
+                .apply(requestOptions)
+                .into(view);
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
     public static void load(String url, ImageView view, int roundingRadius, int newWidth, int newHeight) {
         view.setScaleType(ImageView.ScaleType.CENTER);
         if (TextUtils.isEmpty(url)) {

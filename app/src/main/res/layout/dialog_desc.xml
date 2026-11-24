@@ -8,7 +8,7 @@
     <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/shape_dialog_bg_main"
+        android:background="@drawable/jy_dialog_bg"
         android:fillViewport="true">
 
         <TextView
@@ -17,7 +17,7 @@
             android:layout_height="wrap_content"
             android:lineSpacingMultiplier="1.2"
             android:padding="@dimen/vs_20"
-            android:textColor="@color/color_FFFFFF"
+            android:textColor="@color/jy_text"
             android:textSize="@dimen/ts_26" />
 
     </androidx.core.widget.NestedScrollView>

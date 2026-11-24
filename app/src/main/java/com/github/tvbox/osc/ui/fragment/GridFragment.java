@@ -201,10 +201,9 @@ public class GridFragment extends BaseLazyFragment {
         if (isFolederMode()) {
             mGridView.setLayoutManager(new V7LinearLayoutManager(this.mContext, 1, false));
         } else {
-            int spanCount = isBaseOnWidth() ? 5 : 6;
-            if (style != null) {
-                spanCount = ImgUtil.spanCountByStyle(style, spanCount);
-            }
+            int spanCount = 3;
+            // 聚映：固定三列竖图墙
+            spanCount = 3;
             if (spanCount == 1) {
                 mGridView.setLayoutManager(new V7LinearLayoutManager(mContext, spanCount, false));
             } else {
@@ -305,10 +304,35 @@ public class GridFragment extends BaseLazyFragment {
             public void onChanged(AbsXml absXml) {
 //                if(mGridView != null) mGridView.requestFocus();
                 if (absXml != null && absXml.movie != null && absXml.movie.videoList != null && absXml.movie.videoList.size() > 0) {
+                    com.github.tvbox.osc.util.JoyingLog.log("列表", (page == 1 ? "首屏" : "翻页") + "返回 " + absXml.movie.videoList.size() + " 条");
                     if (page == 1) {
                         showSuccess();
                         isLoad = true;
                         gridAdapter.setNewData(absXml.movie.videoList);
+                        try {
+                            int h = mGridView.getHeight();
+                            int n = gridAdapter.getItemCount();
+                            com.github.tvbox.osc.util.JoyingLog.log("列表", "回填完成 条数=" + n + " 视图高=" + h + " 可见=" + (mGridView.getVisibility() == android.view.View.VISIBLE ? 1 : 0) + " 子项=" + mGridView.getChildCount() + " frag@" + Integer.toHexString(GridFragment.this.hashCode()));
+                        } catch (Throwable ignored) {}
+                        // 聚映 0.1.30 诊断 + 自愈：布局跑完后再查一次子视图，数据有但没子视图就主动重排
+                        mGridView.postDelayed(new Runnable() {
+                            @Override
+                            public void run() {
+                                try {
+                                    int c = mGridView.getChildCount();
+                                    int n = gridAdapter == null ? -1 : gridAdapter.getItemCount();
+                                    com.github.tvbox.osc.util.JoyingLog.log("列表", "400ms 子项=" + c + " 条数=" + n + " 高=" + mGridView.getHeight()
+                                            + " 可见=" + (mGridView.getVisibility() == android.view.View.VISIBLE ? 1 : 0)
+                                            + " frag@" + Integer.toHexString(GridFragment.this.hashCode()));
+                                    if (c == 0 && n > 0) {
+                                        com.github.tvbox.osc.util.JoyingLog.warn("列表", "有数据无子视图，触发自愈重排 frag@" + Integer.toHexString(GridFragment.this.hashCode()));
+                                        mGridView.requestLayout();
+                                        gridAdapter.notifyDataSetChanged();
+                                    }
+                                } catch (Throwable ignored) {
+                                }
+                            }
+                        }, 400L);
                     } else {
                         gridAdapter.addData(absXml.movie.videoList);
                     }
@@ -350,6 +374,8 @@ public class GridFragment extends BaseLazyFragment {
         isLoad = false;
         scrollTop();
         toggleFilterStatus();
+        com.github.tvbox.osc.util.JoyingLog.log("列表", "请求 frag@" + Integer.toHexString(hashCode())
+                + " sort=" + (sortData == null ? "null" : sortData.id) + " page=" + page);
         sourceViewModel.getList(sortData, page);
     }
 
@@ -444,6 +470,71 @@ public class GridFragment extends BaseLazyFragment {
             adapter.setNewData(values);
             gridFilterDialog.filterRoot.addView(line);
         }
+    }
+
+    /** 聚映：把筛选条件渲染成主分类胶囊同款的气泡面板（手机端内联展开，不占用全屏触摸） */
+    public void buildFilterPanel(LinearLayout container) {
+        if (container == null || sortData == null || sortData.filters == null) return;
+        container.removeAllViews();
+        LayoutInflater inflater = LayoutInflater.from(getContext());
+        float d = getResources().getDisplayMetrics().density;
+        for (MovieSort.SortFilter filter : sortData.filters) {
+            if (filter.values == null || filter.values.isEmpty()) continue;
+            View row = inflater.inflate(R.layout.item_filter_bubble_row, container, false);
+            TextView label = row.findViewById(R.id.jyFilterName);
+            label.setText(filter.name);
+            final LinearLayout chipsBox = row.findViewById(R.id.jyFilterChips);
+            final String key = filter.key;
+            ArrayList<String> names = new ArrayList<>(filter.values.keySet());
+            ArrayList<String> keys = new ArrayList<>(filter.values.values());
+            for (int i = 0; i < names.size(); i++) {
+                final String val = keys.get(i);
+                TextView chip = new TextView(getContext());
+                chip.setText(names.get(i));
+                chip.setTextSize(12);
+                chip.setGravity(android.view.Gravity.CENTER);
+                int ph = (int) (13 * d);
+                int pv = (int) (7 * d);
+                chip.setPadding(ph, pv, ph, pv);
+                chip.setBackgroundResource(R.drawable.jy_filter_chip);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                lp.rightMargin = (int) (8 * d);
+                chip.setLayoutParams(lp);
+                chip.setTag(val);
+                applyChipState(chip, key, val);
+                chip.setOnClickListener(v -> {
+                    String cur = sortData.filterSelect.get(key);
+                    if (cur != null && cur.equals(val)) {
+                        sortData.filterSelect.remove(key);
+                    } else {
+                        sortData.filterSelect.put(key, val);
+                    }
+                    for (int c = 0; c < chipsBox.getChildCount(); c++) {
+                        View cv = chipsBox.getChildAt(c);
+                        if (cv instanceof TextView) applyChipState((TextView) cv, key, (String) cv.getTag());
+                    }
+                    toggleFilterStatus();
+                    forceRefresh();
+                });
+                chipsBox.addView(chip);
+            }
+            container.addView(row);
+        }
+    }
+
+    private void applyChipState(TextView chip, String key, String val) {
+        boolean on = false;
+        if (sortData != null && sortData.filterSelect != null && key != null) {
+            String cur = sortData.filterSelect.get(key);
+            on = cur != null && cur.equals(val);
+        }
+        chip.setSelected(on);
+        chip.setTextColor(on ? 0xFFFFFFFF : 0xFF6E5B4C);
+    }
+
+    public MovieSort.SortData getSortData() {
+        return sortData;
     }
 
     public void forceRefresh() {

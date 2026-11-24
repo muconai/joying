@@ -94,12 +94,10 @@ public class GridAdapter extends BaseQuickAdapter<Movie.Video, BaseViewHolder> {
         }
         //由于部分电视机使用glide报错
         if (!TextUtils.isEmpty(item.pic)) {
-            ImgUtil.load(item.pic, ivThumb, 14);
+            ImgUtil.loadFit(item.pic, ivThumb, 8);
         } else {
-            
             ivThumb.setImageResource(R.drawable.img_loading_placeholder);
         }
-        applyStyleToImage(ivThumb);//动态设置宽高
     }
 
     /**

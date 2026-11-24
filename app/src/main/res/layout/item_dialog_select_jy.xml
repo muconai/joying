@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="56dp"
+    android:layout_gravity="center"
+    android:background="@drawable/jy_dialog_item"
+    android:clickable="true"
+    android:focusable="true">
+
+    <!-- 聚映 0.1.31：原 26dp 左右内边距 + 单行 middle 省略，名称长时整格只剩省略号，
+         改为窄内边距 + 最多两行 + 尾部省略 -->
+    <TextView
+        android:id="@+id/tvName"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:paddingLeft="8dp"
+        android:paddingRight="8dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp"
+        android:maxLines="2"
+        android:ellipsize="end"
+        android:includeFontPadding="false"
+        android:lineSpacingExtra="2dp"
+        android:textColor="@color/jy_text"
+        android:textSize="14sp"
+        tools:text="量子资源" />
+
+    <ImageView
+        android:id="@+id/ivCheck"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:layout_gravity="top|right"
+        android:layout_marginTop="5dp"
+        android:layout_marginRight="5dp"
+        android:contentDescription="@null"
+        android:src="@drawable/jy_ic_check_dot"
+        android:visibility="gone"
+        tools:visibility="visible" />
+
+</FrameLayout>

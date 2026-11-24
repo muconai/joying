@@ -423,6 +423,24 @@ public class VodController extends BaseController {
         mLandscapePortraitBtn = findViewById(R.id.landscape_portrait);
         mLvPortraitBtn = findViewById(R.id.lv_portrait);
 
+        // 聚映 0.1.31：手机版底部多排按钮收进「更多」抽屉
+        final View jyUtilityScroll = findViewById(R.id.jyUtilityScroll);
+        View jyMoreBtn = findViewById(R.id.jyMoreBtn);
+        if (jyMoreBtn != null && jyUtilityScroll != null) {
+            if (ScreenUtils.isTv(getContext())) {
+                jyMoreBtn.setVisibility(View.GONE);
+                jyUtilityScroll.setVisibility(View.VISIBLE);
+            } else {
+                jyMoreBtn.setOnClickListener(new OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        jyUtilityScroll.setVisibility(jyUtilityScroll.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+                        show();
+                    }
+                });
+            }
+        }
+
         // parse container
         mParseRoot = findViewById(R.id.parse_root);
         mGridView = findViewById(R.id.mGridView);
@@ -1011,6 +1029,12 @@ public class VodController extends BaseController {
     }
 
     public void initLandscapePortraitBtnInfo() {
+        if (!ScreenUtils.isTv(getContext())) {
+            mLandscapePortraitBtn.setVisibility(View.VISIBLE);
+            mLvPortraitBtn.setImageResource(mActivity.getRequestedOrientation() == ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    ? R.drawable.vtoh : R.drawable.htov);
+            return;
+        }
         if (mControlWrapper != null) {
             int width = mControlWrapper.getVideoSize()[0];
             int height = mControlWrapper.getVideoSize()[1];

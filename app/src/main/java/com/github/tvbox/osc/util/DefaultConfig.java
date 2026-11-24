@@ -60,7 +60,7 @@ public class DefaultConfig {
             }
         }
         if (withMy)
-            data.add(0, new MovieSort.SortData("my0", HomeActivity.getRes().getString(R.string.app_home)));
+            data.add(data.size(), new MovieSort.SortData("my0", "我的"));
         Collections.sort(data);
         return data;
     }

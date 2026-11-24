@@ -5,103 +5,147 @@
 
     <LinearLayout
         android:id="@+id/root"
-        android:layout_width="@dimen/vs_480"
+        android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_gravity="center"
-        android:layout_margin="@dimen/vs_50"
-        android:background="@drawable/shape_dialog_bg_main"
+        android:layout_margin="12dp"
+        android:background="@drawable/jy_dialog_bg"
         android:orientation="vertical"
-        android:padding="@dimen/vs_25">
+        android:paddingLeft="16dp"
+        android:paddingTop="16dp"
+        android:paddingRight="16dp"
+        android:paddingBottom="14dp">
 
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerVertical="true"
+                android:text="选择数据源"
+                android:textColor="@color/jy_text"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:id="@+id/jyPickClose"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_alignParentRight="true"
+                android:background="@drawable/jy_ic_round_btn"
+                android:padding="8dp"
+                android:src="@drawable/jy_ic_close"
+                android:tint="@color/jy_text_sub" />
+        </RelativeLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingBottom="@dimen/vs_20"
-            android:weightSum="2">
+            android:layout_height="44dp"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
 
             <LinearLayout
                 android:id="@+id/checkAll"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:layout_marginStart="@dimen/vs_5"
-                android:layout_marginLeft="@dimen/vs_5"
-                android:layout_marginEnd="@dimen/vs_5"
-                android:layout_marginRight="@dimen/vs_5"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/button_dialog_main"
-                android:focusable="true"
+                android:background="@drawable/jy_dialog_btn"
                 android:gravity="center"
-                android:orientation="horizontal"
-                android:padding="@dimen/vs_10">
+                android:orientation="horizontal">
 
                 <ImageView
-                    android:layout_width="@dimen/vs_30"
-                    android:layout_height="@dimen/vs_30"
-                    android:layout_gravity="center"
-                    android:layout_marginEnd="@dimen/vs_10"
-                    android:layout_marginRight="@dimen/vs_10"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_marginRight="8dp"
                     android:src="@drawable/shape_search_checkall" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_centerInParent="false"
-                    android:layout_gravity="center"
-                    android:focusable="false"
-                    android:focusableInTouchMode="false"
-                    android:gravity="center"
                     android:text="@string/search_checkAll"
-                    android:textColor="@color/color_FFFFFF"
-                    android:textSize="@dimen/ts_20" />
+                    android:textColor="@color/jy_text"
+                    android:textSize="14sp" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/clearAll"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:layout_marginStart="@dimen/vs_5"
-                android:layout_marginLeft="@dimen/vs_5"
-                android:layout_marginEnd="@dimen/vs_5"
-                android:layout_marginRight="@dimen/vs_5"
+                android:layout_height="match_parent"
+                android:layout_marginLeft="10dp"
                 android:layout_weight="1"
-                android:background="@drawable/button_dialog_main"
-                android:focusable="true"
+                android:background="@drawable/jy_dialog_btn"
                 android:gravity="center"
-                android:orientation="horizontal"
-                android:padding="@dimen/vs_10">
+                android:orientation="horizontal">
 
                 <ImageView
-                    android:layout_width="@dimen/vs_30"
-                    android:layout_height="@dimen/vs_30"
-                    android:layout_gravity="center"
-                    android:layout_marginEnd="@dimen/vs_10"
-                    android:layout_marginRight="@dimen/vs_10"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_marginRight="8dp"
                     android:src="@drawable/shape_search_clearall" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_centerInParent="false"
-                    android:layout_gravity="center"
-                    android:focusable="false"
-                    android:focusableInTouchMode="false"
-                    android:gravity="center"
                     android:text="@string/search_clearAll"
-                    android:textColor="@color/color_FFFFFF"
-                    android:textSize="@dimen/ts_20" />
+                    android:textColor="@color/jy_text"
+                    android:textSize="14sp" />
             </LinearLayout>
         </LinearLayout>
 
         <com.owen.tvrecyclerview.widget.TvRecyclerView
             android:id="@+id/mGridView"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="0dp"
+            android:layout_marginTop="8dp"
+            android:layout_weight="1"
             android:orientation="vertical" />
 
-    </LinearLayout>
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="4dp"
+            android:background="@color/jy_divider" />
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvSelectedCount"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="已选 0 个源"
+                android:textColor="@color/jy_text_sub"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/jyPickCancel"
+                android:layout_width="86dp"
+                android:layout_height="match_parent"
+                android:background="@drawable/jy_dialog_btn"
+                android:gravity="center"
+                android:text="取消"
+                android:textColor="@color/jy_chip_text"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/jyPickConfirm"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginLeft="10dp"
+                android:layout_weight="1"
+                android:background="@drawable/jy_btn_brand"
+                android:gravity="center"
+                android:text="确定"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
 </FrameLayout>

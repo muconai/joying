@@ -46,6 +46,7 @@ import com.github.tvbox.osc.ui.adapter.PinyinAdapter;
 import com.github.tvbox.osc.ui.adapter.SearchAdapter;
 import com.github.tvbox.osc.ui.adapter.SelectDialogAdapter;
 import com.github.tvbox.osc.ui.dialog.RemoteDialog;
+import com.github.tvbox.osc.ui.dialog.JySearchScopeDialog;
 import com.github.tvbox.osc.ui.dialog.SearchCheckboxDialog;
 import com.github.tvbox.osc.ui.dialog.SelectDialog;
 import com.github.tvbox.osc.ui.tv.QRCodeGen;
@@ -103,8 +104,9 @@ public class SearchActivity extends BaseActivity {
     private SearchAdapter searchAdapter;
     private PinyinAdapter wordAdapter;
     private String searchTitle = "";
-    private ImageView tvSearchCheckbox;
     private TextView filterBtn;
+    private TextView tvScopeHint;
+    private JySearchScopeDialog scopeDialog;
 
     private RelativeLayout searchTips;
     private FlowLayout tv_history;
@@ -130,8 +132,13 @@ public class SearchActivity extends BaseActivity {
 
     @Override
     protected void init() {
-        disableKeyboard(SearchActivity.this);
+        // 聚映手机版：使用系统输入法，不再使用电视软键盘
+        enableKeyboard(SearchActivity.this);
         initView();
+        android.view.View jyBack = findViewById(R.id.jySearchBack);
+        if (jyBack != null) {
+            jyBack.setOnClickListener(v -> finish());
+        }
         initViewModel();
         initData();
     }
@@ -197,8 +204,8 @@ public class SearchActivity extends BaseActivity {
         llWord = findViewById(R.id.llWord);
         etSearch = findViewById(R.id.etSearch);
         tvSearch = findViewById(R.id.tvSearch);
-        tvSearchCheckbox = findViewById(R.id.tvSearchCheckbox);
         filterBtn = findViewById(R.id.filterBtn);
+        tvScopeHint = findViewById(R.id.tvScopeHint);
         tHotSearchText = findViewById(R.id.mHotSearch_text);
         searchTips = findViewById(R.id.search_tips);
         tv_history = findViewById(R.id.tv_history);
@@ -250,12 +257,8 @@ public class SearchActivity extends BaseActivity {
             }
         });
         mGridView.setHasFixedSize(true);
-        // lite
-        if (Hawk.get(HawkConfig.SEARCH_VIEW, 0) == 0)
-            mGridView.setLayoutManager(new V7LinearLayoutManager(this.mContext, 1, false));
-            // with preview
-        else
-            mGridView.setLayoutManager(new V7GridLayoutManager(this.mContext, 4));
+        // 聚映：搜索结果固定列表式
+        mGridView.setLayoutManager(new V7LinearLayoutManager(this.mContext, 1, false));
         searchAdapter = new SearchAdapter();
         mGridView.setAdapter(searchAdapter);
         searchAdapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
@@ -284,18 +287,25 @@ public class SearchActivity extends BaseActivity {
             @Override
             public void onClick(View v) {
                 FastClickCheckUtil.check(v);
-                if (!TextUtils.isEmpty(keyword)) {
-                    if (Hawk.get(HawkConfig.FAST_SEARCH_MODE, false)) {
-                        Bundle bundle = new Bundle();
-                        bundle.putString("title", keyword);
-                        refreshSearchHistory(keyword);
-                        jumpActivity(FastSearchActivity.class, bundle);
-                    } else {
-                        search(keyword);
-                    }
-                } else {
-                    Toast.makeText(mContext, getString(R.string.search_input), Toast.LENGTH_SHORT).show();
+                performSearch();
+            }
+        });
+
+        // 聚映：输入法的「搜索」键直接发起搜索并收起键盘
+        etSearch.setOnEditorActionListener(new android.widget.TextView.OnEditorActionListener() {
+            @Override
+            public boolean onEditorAction(android.widget.TextView v, int actionId, android.view.KeyEvent event) {
+                boolean isSearch = actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+                        || actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+                        || actionId == android.view.inputmethod.EditorInfo.IME_ACTION_GO
+                        || (event != null && event.getKeyCode() == android.view.KeyEvent.KEYCODE_ENTER
+                        && event.getAction() == android.view.KeyEvent.ACTION_DOWN);
+                if (isSearch) {
+                    hideSystemKeyBoard();
+                    performSearch();
+                    return true;
                 }
+                return false;
             }
         });
         tvClear.setOnClickListener(new View.OnClickListener() {
@@ -323,7 +333,7 @@ public class SearchActivity extends BaseActivity {
                     cancel();
                     tv_history.setVisibility(View.VISIBLE);
                     searchTips.setVisibility(View.VISIBLE);
-                    llWord.setVisibility(View.VISIBLE);
+                    llWord.setVisibility(View.GONE);
                     mGridView.setVisibility(View.GONE);
                 }
             }
@@ -419,113 +429,138 @@ public class SearchActivity extends BaseActivity {
             SourceBean sourceBean = ApiConfig.get().getSource(this.sKey);
             string = sourceBean != null ? sourceBean.getName() : "全局搜索";
         }
-        filterBtn.setSelected(true);//能动起来的关键代码
-        filterBtn.setText(string);
-        filterBtn.setOnClickListener(new View.OnClickListener() {
+        filterBtn.setSelected(true);
+        filterBtn.setOnClickListener(v -> openScopeDialog());
+        initHistoryChipsStyle();
+        updateScopeButton();
+    }
 
-            @Override
-            public void onClick(View view) {
-                int i;
-                List<SourceBean> requestList = new ArrayList<>(ApiConfig.get().getSourceBeanList());
-                if (requestList.size() > 0) {
-                    ArrayList<SourceBean> siteKey = new ArrayList<>();
-                    for (SourceBean bean : requestList) {
-                        if (!bean.isSearchable()) {
-                            continue;
-                        }
-                        if (mCheckSources != null && !mCheckSources.containsKey(bean.getKey())) {
-                            continue;
-                        }
-                        siteKey.add(bean);
-                    }
-                    SourceBean homeSource = ApiConfig.get().getHomeSourceBean();
-                    SourceBean gs0 = new SourceBean();
-                    gs0.setKey("filter__home");
-                    gs0.setName("默认源: " + homeSource.getName());
-                    siteKey.remove(homeSource);
-                    siteKey.add(0, gs0);
-                    SourceBean gs1 = new SourceBean();
-                    gs1.setKey("");
-                    gs1.setName("全局搜索");
-                    siteKey.add(0, gs1);
+    /** 聚映：搜索历史胶囊尺寸按 dp 计算（原布局用 mm 会被 AutoSize 压成极小） */
+    private void initHistoryChipsStyle() {
+        try {
+            float d = getResources().getDisplayMetrics().density;
+            tv_history.setHorizontalSpacing((int) (10 * d));
+            tv_history.setVerticalSpacing((int) (10 * d));
+            tv_history.setTextSize((int) (12 * d));
+            tv_history.setTextPaddingH((int) (14 * d));
+            tv_history.setTextPaddingV((int) (7 * d));
+            llWord.setVisibility(View.GONE);
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
 
-                    if (TextUtils.isEmpty(sKey)) {
-                        i = 0;
-                    } else if (sKey.equals("filter__home")) {
-                        i = 1;
-                    } else {
-                        SourceBean sourceBean = ApiConfig.get().getSource(sKey);
-                        if (sourceBean != null) {
-                            i = siteKey.indexOf(sourceBean);
-                        } else {
-                            i = -1;
-                        }
-                    }
+    private int scopeOf() {
+        if (TextUtils.isEmpty(sKey)) return JySearchScopeDialog.SCOPE_ALL;
+        if ("filter__home".equals(sKey)) return JySearchScopeDialog.SCOPE_HOME;
+        return JySearchScopeDialog.SCOPE_CUSTOM;
+    }
 
-                    SelectDialog<SourceBean> dialog = new SelectDialog<>(SearchActivity.this);
-                    TvRecyclerView tvRecyclerView = dialog.findViewById(R.id.list);
-                    int spanCount;
-                    spanCount = (int) Math.floor(siteKey.size() / 10.0);
-                    spanCount = Math.min(spanCount, 3);
-                    tvRecyclerView.setLayoutManager(new V7GridLayoutManager(dialog.getContext(), spanCount + 1));
-                    ConstraintLayout cl_root = dialog.findViewById(R.id.cl_root);
-                    ViewGroup.LayoutParams clp = cl_root.getLayoutParams();
-                    clp.width = AutoSizeUtils.mm2px(dialog.getContext(), 340 + 250 * spanCount);
-                    dialog.setTip("搜索数据源");
-                    dialog.setAdapter(tvRecyclerView, new SelectDialogAdapter.SelectDialogInterface<SourceBean>() {
-                        @Override
-                        public void click(SourceBean value, int pos) {
-                            filterBtn.setText(value.getName());
-                            sKey = value.getKey();
-                            SettingsUtil.hkPut(HawkConfig.SEARCH_FILTER_KEY, sKey);
-                            dialog.dismiss();
-                            //search(wd)
-                        }
+    private int searchableCount() {
+        int n = 0;
+        for (SourceBean b : ApiConfig.get().getSourceBeanList()) {
+            if (b.isSearchable()) n++;
+        }
+        return n;
+    }
 
-                        @Override
-                        public String getDisplay(SourceBean val) {
-                            return val.getName();
-                        }
-                    }, new DiffUtil.ItemCallback<SourceBean>() {
-                        @Override
-                        public boolean areItemsTheSame(@NonNull @NotNull SourceBean oldItem, @NonNull @NotNull SourceBean newItem) {
-                            return oldItem == newItem;
-                        }
-
-                        @Override
-                        public boolean areContentsTheSame(@NonNull @NotNull SourceBean oldItem, @NonNull @NotNull SourceBean newItem) {
-                            return oldItem.getKey().equals(newItem.getKey());
-                        }
-                    }, siteKey, i);
-                    dialog.show();
+    /** 搜索范围胶囊 + 右侧说明 */
+    private void updateScopeButton() {
+        try {
+            int scope = scopeOf();
+            if (scope == JySearchScopeDialog.SCOPE_ALL) {
+                filterBtn.setText("全局搜索 ▾");
+                tvScopeHint.setText("在 " + searchableCount() + " 个源里一起搜");
+            } else if (scope == JySearchScopeDialog.SCOPE_HOME) {
+                SourceBean home = ApiConfig.get().getHomeSourceBean();
+                String name = home == null ? "默认源" : home.getName();
+                filterBtn.setText("单站搜索 ▾");
+                tvScopeHint.setText("只在「" + name + "」里搜");
+            } else {
+                int checked = mCheckSources == null ? 0 : mCheckSources.size();
+                filterBtn.setText("自定义范围 ▾");
+                if (checked > 0) {
+                    tvScopeHint.setText("在勾选的 " + checked + " 个源里搜");
                 } else {
-                    Toast.makeText(mContext, "无搜索源", Toast.LENGTH_SHORT).show();
+                    tvScopeHint.setText("未勾选站点，等于全局");
                 }
             }
-        });
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
 
-        tvSearchCheckbox.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                if (mSearchCheckboxDialog == null) {
-                    List<SourceBean> allSourceBean = ApiConfig.get().getSourceBeanList();
-                    List<SourceBean> searchAbleSource = new ArrayList<>();
-                    for (SourceBean sourceBean : allSourceBean) {
-                        if (sourceBean.isSearchable()) {
-                            searchAbleSource.add(sourceBean);
-                        }
-                    }
-                    mSearchCheckboxDialog = new SearchCheckboxDialog(SearchActivity.this, searchAbleSource, mCheckSources);
+    private void openScopeDialog() {
+        try {
+            SourceBean home = ApiConfig.get().getHomeSourceBean();
+            int customCount = mCheckSources == null ? 0 : mCheckSources.size();
+            scopeDialog = new JySearchScopeDialog(SearchActivity.this);
+            scopeDialog.setScopeData(scopeOf(), home == null ? "" : home.getName(),
+                    searchableCount(), customCount);
+            scopeDialog.setOnPickListener(scope -> {
+                if (scope == JySearchScopeDialog.SCOPE_ALL) {
+                    sKey = "";
+                    SettingsUtil.hkPut(HawkConfig.SEARCH_FILTER_KEY, sKey);
+                    updateScopeButton();
+                } else if (scope == JySearchScopeDialog.SCOPE_HOME) {
+                    sKey = "filter__home";
+                    SettingsUtil.hkPut(HawkConfig.SEARCH_FILTER_KEY, sKey);
+                    updateScopeButton();
+                } else {
+                    sKey = "";
+                    SettingsUtil.hkPut(HawkConfig.SEARCH_FILTER_KEY, sKey);
+                    openSourcePicker();
                 }
-                mSearchCheckboxDialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
-                    @Override
-                    public void onDismiss(DialogInterface dialog) {
-                        dialog.dismiss();
-                    }
-                });
-                mSearchCheckboxDialog.show();
+            });
+            scopeDialog.show();
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    /** 自定义站点：勾选哪些源参与搜索 */
+    private void openSourcePicker() {
+        try {
+            List<SourceBean> allSourceBean = ApiConfig.get().getSourceBeanList();
+            List<SourceBean> searchAbleSource = new ArrayList<>();
+            for (SourceBean sourceBean : allSourceBean) {
+                if (sourceBean.isSearchable()) {
+                    searchAbleSource.add(sourceBean);
+                }
             }
-        });
+            mSearchCheckboxDialog = new SearchCheckboxDialog(SearchActivity.this, searchAbleSource, mCheckSources);
+            mSearchCheckboxDialog.setOnListener(new SearchCheckboxDialog.OnListener() {
+                @Override
+                public void onConfirm(HashMap<String, String> checked) {
+                    if (checked != null) {
+                        mCheckSources = checked;
+                        SearchHelper.putCheckedSources(checked);
+                    }
+                    updateScopeButton();
+                }
+            });
+            mSearchCheckboxDialog.show();
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    private void performSearch() {
+        String kw = etSearch == null ? "" : etSearch.getText().toString().trim();
+        keyword = kw;
+        if (TextUtils.isEmpty(kw)) {
+            Toast.makeText(mContext, getString(R.string.search_input), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        hideSystemKeyBoard();
+        if (Hawk.get(HawkConfig.FAST_SEARCH_MODE, false)) {
+            Bundle bundle = new Bundle();
+            bundle.putString("title", kw);
+            refreshSearchHistory(kw);
+            jumpActivity(FastSearchActivity.class, bundle);
+        } else {
+            search(kw);
+        }
     }
 
     private void refreshSearchHistory(String keyword2) {
@@ -706,6 +741,7 @@ public class SearchActivity extends BaseActivity {
     }
 
     private void search(String title) {
+        com.github.tvbox.osc.util.JoyingLog.log("搜索", "开始「" + title + "」范围=" + (TextUtils.isEmpty(sKey) ? "全局" : sKey));
         cancel();
         showLoading();
         this.searchTitle = title;

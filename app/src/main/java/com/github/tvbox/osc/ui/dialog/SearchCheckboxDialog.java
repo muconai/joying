@@ -68,10 +68,10 @@ public class SearchCheckboxDialog extends BaseDialog{
         int spanCount = (int) Math.floor(size / 10);
         if (spanCount <= 1) spanCount = 2;
         if (spanCount >= 3) spanCount = 3;
+        float swdp = getContext().getResources().getDisplayMetrics().widthPixels
+                / getContext().getResources().getDisplayMetrics().density;
+        if (swdp < 360f) spanCount = 2;
         mGridView.setLayoutManager(new V7GridLayoutManager(getContext(), spanCount));
-        View root = findViewById(R.id.root);
-        ViewGroup.LayoutParams clp = root.getLayoutParams();
-        clp.width = AutoSizeUtils.mm2px(getContext(), 400 + 300 * (spanCount - 1));
 
         mGridView.setAdapter(checkboxSearchAdapter);
         checkboxSearchAdapter.setData(mSourceList, mCheckSourcees);
@@ -118,6 +118,56 @@ public class SearchCheckboxDialog extends BaseDialog{
                 }
                 checkboxSearchAdapter.setData(mSourceList, mCheckSourcees);
             }
-        });        
+        });
+
+        final android.widget.TextView tvCount = findViewById(R.id.tvSelectedCount);
+        View close = findViewById(R.id.jyPickClose);
+        if (close != null) close.setOnClickListener(v -> cancelPick());
+        View cancel = findViewById(R.id.jyPickCancel);
+        if (cancel != null) cancel.setOnClickListener(v -> cancelPick());
+        View confirm = findViewById(R.id.jyPickConfirm);
+        if (confirm != null) confirm.setOnClickListener(v -> {
+            listenerConfirmed();
+            dismiss();
+        });
+        if (tvCount != null) tvCount.setText("已选 " + (mCheckSourcees == null ? 0 : mCheckSourcees.size()) + " 个源");
+    }
+
+    private HashMap<String, String> backup;
+
+    private void cancelPick() {
+        if (listener != null && backup != null) listener.onConfirm(backup);
+        dismiss();
+    }
+
+    private void listenerConfirmed() {
+        if (listener != null) listener.onConfirm(mCheckSourcees);
+    }
+
+    public void setOnListener(OnListener listener) {
+        this.listener = listener;
+        this.backup = mCheckSourcees == null ? null : new HashMap<>(mCheckSourcees);
+    }
+
+    OnListener listener = null;
+
+    public interface OnListener {
+        void onConfirm(HashMap<String, String> checked);
+    }
+
+    @Override
+    public void show() {
+        super.show();
+        try {
+            android.view.Window w = getWindow();
+            if (w != null) {
+                android.util.DisplayMetrics dm = getContext().getResources().getDisplayMetrics();
+                int sw = dm.widthPixels - AutoSizeUtils.dp2px(getContext(), 24);
+                int sh = (int) (dm.heightPixels * 0.80f);
+                w.setLayout(sw, sh);
+            }
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
     }
 }

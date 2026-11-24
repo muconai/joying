@@ -62,9 +62,52 @@ public class ApiDialog extends BaseDialog {
     }
 
     public ApiDialog(@NonNull @NotNull Context context) {
-        super(context);
+        super(context, R.style.CustomDialogStyleDim);
         setContentView(R.layout.dialog_api);
         setCanceledOnTouchOutside(true);
+        try {
+            getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        } catch (Throwable ignored) {
+        }
+        View jyClose = findViewById(R.id.jyApiClose);
+        if (jyClose != null) {
+            jyClose.setOnClickListener(v -> dismiss());
+        }
+        View jyRoot = findViewById(R.id.jyApiRoot);
+        if (jyRoot != null) {
+            jyRoot.setOnClickListener(v -> dismiss());
+        }
+        // 聚映：二维码收进二级页，默认只显示填写区
+        final View pageInput = findViewById(R.id.jyPageInput);
+        final View pageScan = findViewById(R.id.jyPageScan);
+        final View scanBack = findViewById(R.id.jyScanBack);
+        final TextView apiTitle = findViewById(R.id.jyApiTitle);
+        View scanEntry = findViewById(R.id.jyScanEntry);
+        if (scanEntry != null && pageInput != null && pageScan != null) {
+            scanEntry.setOnClickListener(v -> {
+                pageInput.setVisibility(View.GONE);
+                pageScan.setVisibility(View.VISIBLE);
+                if (scanBack != null) scanBack.setVisibility(View.VISIBLE);
+                if (apiTitle != null) apiTitle.setText("扫码导入");
+            });
+        }
+        if (scanBack != null) {
+            scanBack.setOnClickListener(v -> {
+                if (pageScan != null) pageScan.setVisibility(View.GONE);
+                if (pageInput != null) pageInput.setVisibility(View.VISIBLE);
+                scanBack.setVisibility(View.GONE);
+                if (apiTitle != null) apiTitle.setText("添加数据源");
+            });
+        }
+        View scanDone = findViewById(R.id.jyScanDone);
+        if (scanDone != null) {
+            scanDone.setOnClickListener(v -> {
+                if (pageScan != null) pageScan.setVisibility(View.GONE);
+                if (pageInput != null) pageInput.setVisibility(View.VISIBLE);
+                if (scanBack != null) scanBack.setVisibility(View.GONE);
+                if (apiTitle != null) apiTitle.setText("添加数据源");
+            });
+        }
         ivQRCode = findViewById(R.id.ivQRCode);
         tvAddress = findViewById(R.id.tvAddress);
         inputApi = findViewById(R.id.input);
@@ -98,6 +141,7 @@ public class ApiDialog extends BaseDialog {
                     if (history.size() > 20)
                         history.remove(20);
                     Hawk.put(HawkConfig.API_HISTORY, history);
+                    com.github.tvbox.osc.util.JoyingLog.log("导入", "提交订阅地址 " + newApi);
                     listener.onchange(newApi);
                     dismiss();
                 }
@@ -243,8 +287,30 @@ public class ApiDialog extends BaseDialog {
 
     private void refreshQRCode() {
         String address = ControlManager.get().getAddress(false);
-        tvAddress.setText(String.format("手机/电脑扫描上方二维码或者直接浏览器访问地址\n%s", address));
-        ivQRCode.setImageBitmap(QRCodeGen.generateBitmap(address, AutoSizeUtils.mm2px(getContext(), 300), AutoSizeUtils.mm2px(getContext(), 300)));
+        tvAddress.setText(address);
+        try {
+            int size = AutoSizeUtils.dp2px(getContext(), 180);
+            ivQRCode.setImageBitmap(QRCodeGen.generateBitmap(address, size, size));
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    @Override
+    public void show() {
+        super.show();
+        try {
+            android.view.Window w = getWindow();
+            if (w != null) {
+                // 聚映 0.1.24：改用系统级 metrics（不依赖某个 context），并留 6% 边距，防止窗口被收成 WRAP_CONTENT 窄条
+                int screenW = android.content.res.Resources.getSystem().getDisplayMetrics().widthPixels;
+                if (screenW <= 0) screenW = 1080;
+                int target = (int) (screenW * 0.94f);
+                w.setLayout(target, android.view.WindowManager.LayoutParams.WRAP_CONTENT);
+            }
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
     }
 
     public void setOnListener(OnListener listener) {

@@ -56,6 +56,7 @@ import com.github.tvbox.osc.ui.fragment.PlayFragment;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
 import com.github.tvbox.osc.util.HawkConfig;
 import com.github.tvbox.osc.util.ImgUtil;
+import com.github.tvbox.osc.util.ScreenUtils;
 import com.github.tvbox.osc.util.SearchHelper;
 import com.github.tvbox.osc.util.StringUtils;
 import com.github.tvbox.osc.util.SubtitleHelper;
@@ -133,6 +134,9 @@ public class DetailActivity extends BaseActivity {
     private View seriesFlagFocus = null;
     private HashMap<String, String> mCheckSources = null;
     private V7GridLayoutManager mGridViewLayoutMgr = null;
+    /** 聚映 0.1.31 选集：默认横带（横滑），点「全部」切换为方阵 */
+    private boolean jySeriesAllMode = false;
+    private TextView jySeriesAllBtn;
     private String preFlag = "";
     private List<Runnable> pauseRunnable = null;
     private String searchTitle = "";
@@ -258,7 +262,20 @@ public class DetailActivity extends BaseActivity {
         mGridView = findViewById(R.id.mGridView);
         mGridView.setHasFixedSize(false);
         mGridViewLayoutMgr = new V7GridLayoutManager(this.mContext, 6);
-        mGridView.setLayoutManager(mGridViewLayoutMgr);
+        mGridView.setLayoutManager(new V7LinearLayoutManager(this.mContext, 0, false));
+        jySeriesAllBtn = findViewById(R.id.jySeriesAllBtn);
+        if (!ScreenUtils.isTv(this)) {
+            jyApplySeriesBand();
+        }
+        if (jySeriesAllBtn != null && !ScreenUtils.isTv(this)) {
+            jySeriesAllBtn.setVisibility(View.VISIBLE);
+            jySeriesAllBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    jyToggleSeriesAll();
+                }
+            });
+        }
 //        mGridView.setLayoutManager(new V7GridLayoutManager(this.mContext, isBaseOnWidth() ? 6 : 7));
         seriesAdapter = new SeriesAdapter();
         mGridView.setAdapter(seriesAdapter);
@@ -642,7 +659,9 @@ public class DetailActivity extends BaseActivity {
             int offset = screenWidth / w;
             if (offset <= 2) offset = 2;
             if (offset > 6) offset = 6;
-            mGridViewLayoutMgr.setSpanCount(offset);
+            if (jySeriesAllMode) {
+                mGridViewLayoutMgr.setSpanCount(5);
+            }
 
             List<VodSeriesGroup> seriesGroupList = getSeriesGroupList();
             seriesGroupList.get(vodInfo.playGroup).selected = true;
@@ -1285,6 +1304,48 @@ public class DetailActivity extends BaseActivity {
     //    return super.dispatchTouchEvent(ev);
     //}
 
+
+    /**
+     * 聚映 0.1.31 选集布局：横带 <-> 方阵
+     */
+    private void jyApplySeriesBand() {
+        jySeriesAllMode = false;
+        mGridView.setLayoutManager(new V7LinearLayoutManager(this.mContext, 0, false));
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) mGridView.getLayoutParams();
+        lp.height = getResources().getDimensionPixelSize(R.dimen.vs_60);
+        mGridView.setLayoutParams(lp);
+        mGridView.setPadding(getResources().getDimensionPixelSize(R.dimen.vs_10), 0,
+                getResources().getDimensionPixelSize(R.dimen.vs_10), 0);
+        mGridView.setClipToPadding(false);
+        if (jySeriesAllBtn != null) jySeriesAllBtn.setText("全部");
+    }
+
+    private void jyToggleSeriesAll() {
+        if (mGridView == null) {
+            return;
+        }
+        int rowH = getResources().getDimensionPixelSize(R.dimen.vs_60);
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) mGridView.getLayoutParams();
+        if (jySeriesAllMode) {
+            jyApplySeriesBand();
+            return;
+        }
+        jySeriesAllMode = true;
+        mGridViewLayoutMgr = new V7GridLayoutManager(this.mContext, 5);
+        mGridView.setLayoutManager(mGridViewLayoutMgr);
+        lp.height = rowH * 5 + getResources().getDimensionPixelSize(R.dimen.vs_10) * 4;
+        mGridView.setPadding(0, 0, 0, 0);
+        mGridView.setLayoutParams(lp);
+        if (jySeriesAllBtn != null) jySeriesAllBtn.setText("收起");
+        if (vodInfo != null) {
+            mGridView.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    mGridView.scrollToPosition(vodInfo.getplayIndex());
+                }
+            }, 100);
+        }
+    }
 
     public void toggleFullPreview() {
         if (windowsPreview == null) {

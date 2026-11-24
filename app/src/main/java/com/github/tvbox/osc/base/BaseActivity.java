@@ -109,8 +109,19 @@ public abstract class BaseActivity extends AppCompatActivity implements CustomAd
     @Override
     protected void onResume() {
         super.onResume();
-        hideSystemUI(true);
+        if (joyingPhoneUi()) {
+            // 聚映：手机端普通页面显示状态栏，内容避让，状态栏图标用深色
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+            com.github.tvbox.osc.util.JoyingUi.lightStatusBar(this);
+        } else {
+            hideSystemUI(true);
+        }
         changeWallpaper(false);
+    }
+
+    /** 聚映：是否为手机端普通页面（需要显示状态栏）。播放类页面覆写为 false */
+    protected boolean joyingPhoneUi() {
+        return true;
     }
 
     // takagen99 : Check for Gesture or 3-Buttons NavBar
@@ -350,6 +361,9 @@ public abstract class BaseActivity extends AppCompatActivity implements CustomAd
         }
         if (globalWp != null) {
             getWindow().setBackgroundDrawable(globalWp);
+        } else if (joyingPhoneUi()) {
+            // 聚映：手机端普通页面统一浅色窗口底，避免状态栏区域露出深色 app_bg 形成黑条
+            getWindow().setBackgroundDrawableResource(R.drawable.jy_bg_gradient);
         } else {
             getWindow().setBackgroundDrawableResource(R.drawable.app_bg);
         }

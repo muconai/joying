@@ -7,31 +7,33 @@
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/cl_root"
-        android:layout_width="@dimen/vs_480"
-        android:layout_height="match_parent"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:layout_margin="@dimen/vs_50"
-        android:background="@drawable/shape_dialog_bg_main"
+        android:layout_marginLeft="24dp"
+        android:layout_marginRight="24dp"
+        android:layout_marginTop="60dp"
+        android:layout_marginBottom="60dp"
+        android:background="@drawable/jy_dialog_bg"
         android:orientation="vertical"
-        android:paddingLeft="@dimen/vs_30"
-        android:paddingTop="@dimen/vs_20"
-        android:paddingRight="@dimen/vs_30"
-        android:paddingBottom="@dimen/vs_30">
+        android:paddingLeft="18dp"
+        android:paddingTop="16dp"
+        android:paddingRight="18dp"
+        android:paddingBottom="16dp">
 
         <TextView
             android:id="@+id/title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:paddingBottom="@dimen/vs_20"
-            android:shadowColor="@color/color_FF000000"
+            android:paddingBottom="12dp"
             android:shadowDx="0"
             android:shadowDy="0"
             android:shadowRadius="5"
             android:singleLine="true"
             android:text="11111111"
-            android:textColor="@color/color_FFFFFF"
-            android:textSize="@dimen/ts_26"
+            android:textColor="@color/jy_text"
+            android:textSize="15sp"
             android:textStyle="bold"
             app:layout_constraintLeft_toLeftOf="parent"
             app:layout_constraintRight_toRightOf="parent"
@@ -44,7 +46,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             app:layout_constrainedHeight="true"
-            app:layout_constraintHeight_max="@dimen/vs_340"
+            app:layout_constraintHeight_max="380dp"
             app:layout_constraintLeft_toLeftOf="parent"
             app:layout_constraintRight_toRightOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/title"
@@ -52,6 +54,22 @@
             app:tv_layoutManager="V7LinearLayoutManager"
             app:tv_selectedItemIsCentered="true"
             app:tv_verticalSpacingWithMargins="@dimen/vs_10" />
+
+        <TextView
+            android:id="@+id/tvConfirm"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/jy_btn_brand"
+            android:gravity="center"
+            android:text="确认"
+            android:textColor="@color/jy_white"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:layout_constraintLeft_toLeftOf="parent"
+            app:layout_constraintRight_toRightOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/list" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

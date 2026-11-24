@@ -1216,6 +1216,11 @@ public class PlayActivity extends BaseActivity {
     private boolean onStopCalled;
 
     @Override
+    protected boolean joyingPhoneUi() {
+        return false;
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         if (mVideoView != null) {

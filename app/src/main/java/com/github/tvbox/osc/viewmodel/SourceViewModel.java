@@ -119,6 +119,14 @@ public class SourceViewModel extends ViewModel {
             return size() > 5;
         }
     };
+    /** 聚映：切换/重载订阅源时清掉分类内存缓存，避免命中旧源数据 */
+    public static void clearSortCache() {
+        try {
+            sortCache.clear();
+        } catch (Throwable ignored) {
+        }
+    }
+
     // homeContent
     public void getSort(final String sourceKey) {
         LOG.i("echo--getSort-start");
@@ -140,7 +148,13 @@ public class SourceViewModel extends ViewModel {
         }
 
         SourceBean sourceBean = ApiConfig.get().getSource(sourceKey);
+        if (sourceBean == null) {
+            com.github.tvbox.osc.util.JoyingLog.warn("分类", "找不到站点 " + sourceKey);
+            sortResult.postValue(null);
+            return;
+        }
         final int type = sourceBean.getType();
+        com.github.tvbox.osc.util.JoyingLog.log("分类", "请求 " + sourceKey + " type=" + type);
         if (type == 3) {
             Runnable waitResponse = new Runnable() {
                 @Override
@@ -155,7 +169,7 @@ public class SourceViewModel extends ViewModel {
                     });
                     String sortJson = null;
                     try {
-                        sortJson = future.get(20, TimeUnit.SECONDS);
+                        sortJson = future.get(8, TimeUnit.SECONDS);
                     } catch (TimeoutException e) {
                         e.printStackTrace();
                         future.cancel(true);
@@ -185,6 +199,7 @@ public class SourceViewModel extends ViewModel {
                                 sortCache.put(sourceKey, sortXml);
                             }
                         } else {
+                            com.github.tvbox.osc.util.JoyingLog.warn("分类", "分类请求无结果(8s超时或空)，走兜底");
                             sortResult.postValue(null);
                         }
                         try {
