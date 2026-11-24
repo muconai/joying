@@ -2,6 +2,9 @@ package com.github.tvbox.osc.ui.dialog;
 
 import android.content.Context;
 import android.util.Log;
+import android.view.WindowManager;
+import android.view.Window;
+import android.util.DisplayMetrics;
 import android.view.View;
 import android.widget.TextView;
 
@@ -29,6 +32,7 @@ public class MediaSettingDialog extends BaseDialog {
         super(context);
         setContentView(R.layout.dialog_media_setting);
         setCanceledOnTouchOutside(true);
+        findViewById(R.id.jyMediaClose).setOnClickListener(v -> dismiss());
         TvRecyclerView listMediaTitle = findViewById(R.id.list_media_title);
         TvRecyclerView listMediaContent = findViewById(R.id.list_media_content);
         //右侧设置内容数据
@@ -81,6 +85,18 @@ public class MediaSettingDialog extends BaseDialog {
         });
     }
 
+    @Override
+    public void show() {
+        super.show();
+        Window window = getWindow();
+        if (window != null) {
+            DisplayMetrics dm = getContext().getResources().getDisplayMetrics();
+            int side = (int) (16 * dm.density + 0.5f);
+            int width = dm.widthPixels - side * 2;
+            window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT);
+        }
+    }
+
     public List<MediaSettingEntity> getListTitle() {
         List<MediaSettingEntity> contentEntityList = new ArrayList<>();
         String[] stringTitle = getContext().getResources().getStringArray(R.array.media_title);
@@ -120,7 +136,7 @@ public class MediaSettingDialog extends BaseDialog {
     //左侧数据展示
     public static class MediaSettingTitleAdapter extends BaseQuickAdapter<MediaSettingEntity, BaseViewHolder> {
         public MediaSettingTitleAdapter(List<MediaSettingEntity> strings) {
-            super(R.layout.item_dialog_select, strings);
+            super(R.layout.item_jy_media_title, strings);
         }
 
         @Override
@@ -133,7 +149,7 @@ public class MediaSettingDialog extends BaseDialog {
     //右侧的数据展示
     public static class MediaSettingContentAdapter extends BaseQuickAdapter<MediaSettingEntity, BaseViewHolder> {
         public MediaSettingContentAdapter() {
-            super(R.layout.item_dialog_select2);
+            super(R.layout.item_jy_media_row);
         }
 
         @Override
