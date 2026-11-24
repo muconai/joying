@@ -28,6 +28,12 @@ public class JyVodGridAdapter extends RecyclerView.Adapter<JyVodGridAdapter.VH> 
         public String pic;
         public String note;
         public int percent;
+        /** 历史行专用：当前集名、总集数、观看时间、播放源名 */
+        public String epLabel;
+        public int total;
+        public int cur;
+        public String time;
+        public String srcName;
     }
 
     public interface OnItemClick {
@@ -68,18 +74,6 @@ public class JyVodGridAdapter extends RecyclerView.Adapter<JyVodGridAdapter.VH> 
         } else {
             holder.ivThumb.setImageResource(R.drawable.jy_avatar_default);
         }
-        if (item.percent > 0) {
-            holder.progressBg.setVisibility(View.VISIBLE);
-            holder.progressFg.setVisibility(View.VISIBLE);
-            ViewGroup.LayoutParams lp = holder.progressFg.getLayoutParams();
-            int w = holder.ivThumb.getWidth();
-            if (w <= 0) w = 300;
-            lp.width = Math.max(2, (int) (w * item.percent / 100f));
-            holder.progressFg.setLayoutParams(lp);
-        } else {
-            holder.progressBg.setVisibility(View.GONE);
-            holder.progressFg.setVisibility(View.GONE);
-        }
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) listener.click(item);
         });
@@ -93,15 +87,12 @@ public class JyVodGridAdapter extends RecyclerView.Adapter<JyVodGridAdapter.VH> 
     static class VH extends RecyclerView.ViewHolder {
         ImageView ivThumb;
         TextView tvName, tvNote;
-        View progressBg, progressFg;
 
         VH(@NonNull View itemView) {
             super(itemView);
             ivThumb = itemView.findViewById(R.id.ivThumb);
             tvName = itemView.findViewById(R.id.tvName);
             tvNote = itemView.findViewById(R.id.tvNote);
-            progressBg = itemView.findViewById(R.id.progressBg);
-            progressFg = itemView.findViewById(R.id.progressFg);
         }
     }
 }

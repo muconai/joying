@@ -107,6 +107,9 @@ public class RoomDataManger {
                         info = getVodInfoGson().fromJson(record.dataJson, new TypeToken<VodInfo>() {
                         }.getType());
                         info.sourceKey = record.sourceKey;
+                        if (record.updateTime > 0) {
+                            info.last = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm").format(new java.util.Date(record.updateTime));
+                        }
                         SourceBean sourceBean = ApiConfig.get().getSource(info.sourceKey);
                         if (sourceBean == null || info.name == null)
                             info = null;

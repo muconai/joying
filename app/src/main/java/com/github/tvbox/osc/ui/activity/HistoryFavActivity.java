@@ -7,14 +7,19 @@ import android.view.View;
 import android.widget.TextView;
 
 import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.github.tvbox.osc.R;
+import com.github.tvbox.osc.api.ApiConfig;
+import com.github.tvbox.osc.bean.SourceBean;
 import com.github.tvbox.osc.base.BaseActivity;
 import com.github.tvbox.osc.bean.VodInfo;
 import com.github.tvbox.osc.cache.RoomDataManger;
 import com.github.tvbox.osc.cache.VodCollect;
+import com.github.tvbox.osc.ui.adapter.JyHistoryRowAdapter;
 import com.github.tvbox.osc.ui.adapter.JyVodGridAdapter;
+import com.github.tvbox.osc.ui.widget.JyGridSpaceDecoration;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
 
 import java.util.ArrayList;
@@ -32,6 +37,8 @@ public class HistoryFavActivity extends BaseActivity {
     private TextView tvTabHistory, tvTabFav;
     private RecyclerView rvVod;
     private JyVodGridAdapter adapter;
+    private JyHistoryRowAdapter rowAdapter;
+    private JyGridSpaceDecoration gridSpace;
     private int tab = TAB_HISTORY;
 
     @Override
@@ -45,15 +52,20 @@ public class HistoryFavActivity extends BaseActivity {
         tvTabFav = findViewById(R.id.tvTabFav);
         rvVod = findViewById(R.id.rvVod);
         adapter = new JyVodGridAdapter();
-        rvVod.setLayoutManager(new GridLayoutManager(this, 3));
-        rvVod.setAdapter(adapter);
-        adapter.setOnItemClick(item -> {
+        rowAdapter = new JyHistoryRowAdapter();
+        int edge = dp(13);
+        rvVod.setPadding(edge, dp(6), edge, dp(20));
+        rvVod.setClipToPadding(false);
+        gridSpace = new JyGridSpaceDecoration(3, dp(7), dp(9));
+        JyVodGridAdapter.OnItemClick click = item -> {
             if (item == null || TextUtils.isEmpty(item.id)) return;
             Bundle bundle = new Bundle();
             bundle.putString("id", item.id);
             bundle.putString("sourceKey", item.sourceKey);
             jumpActivity(DetailActivity.class, bundle);
-        });
+        };
+        adapter.setOnItemClick(click);
+        rowAdapter.setOnItemClick(click::click);
 
         View back = findViewById(R.id.llFavBack);
         if (back != null) back.setOnClickListener(v -> finish());
@@ -79,6 +91,10 @@ public class HistoryFavActivity extends BaseActivity {
         switchTab(tab);
     }
 
+    private int dp(int v) {
+        return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
     private void switchTab(int which) {
         tab = which;
         if (tvTabHistory != null) {
@@ -98,6 +114,13 @@ public class HistoryFavActivity extends BaseActivity {
 
     private void loadData() {
         List<JyVodGridAdapter.Item> list = new ArrayList<>();
+        rvVod.setAdapter(tab == TAB_HISTORY ? rowAdapter : adapter);
+        if (tab == TAB_FAV) {
+            if (rvVod.getItemDecorationCount() == 0) rvVod.addItemDecoration(gridSpace);
+            rvVod.setLayoutManager(new GridLayoutManager(this, 3));
+        } else {
+            rvVod.setLayoutManager(new LinearLayoutManager(this));
+        }
         if (tab == TAB_HISTORY) {
             List<VodInfo> records = RoomDataManger.getAllVodRecord(100);
             for (VodInfo info : records) {
@@ -117,8 +140,22 @@ public class HistoryFavActivity extends BaseActivity {
                 if (total > 0) {
                     item.percent = Math.min(100, (int) (cur * 100f / total));
                 }
-                String note = TextUtils.isEmpty(info.playNote) ? ("第 " + cur + " 集") : info.playNote;
-                item.note = "看到 " + note + (item.percent > 0 ? (" · " + item.percent + "%") : "");
+                String ep = info.playNote == null ? "" : info.playNote.trim();
+                if (total > 0 && info.seriesMap != null && info.playFlag != null) {
+                    List<VodInfo.VodSeries> series = info.seriesMap.get(info.playFlag);
+                    int idx = info.playIndex;
+                    if (idx < 0) idx = 0;
+                    if (idx >= total) idx = total - 1;
+                    String n = series.get(idx).name;
+                    if (!TextUtils.isEmpty(n)) ep = n;
+                }
+                item.epLabel = ep;
+                item.total = total;
+                item.cur = cur;
+                item.time = info.last;
+                item.note = "看到 " + (TextUtils.isEmpty(ep) ? ("第 " + cur + " 集") : ep);
+                SourceBean srcBean = ApiConfig.get().getSource(info.sourceKey);
+                item.srcName = srcBean == null ? "" : srcBean.getName();
                 list.add(item);
             }
         } else {
@@ -130,10 +167,16 @@ public class HistoryFavActivity extends BaseActivity {
                 item.sourceKey = c.sourceKey;
                 item.name = c.name;
                 item.pic = c.pic;
-                item.note = "已收藏";
+                SourceBean srcBean = ApiConfig.get().getSource(c.sourceKey);
+                String src = srcBean == null ? "" : srcBean.getName();
+                item.note = TextUtils.isEmpty(src) ? "已收藏" : (src + " · 已收藏");
                 list.add(item);
             }
         }
-        adapter.setData(list);
+        if (tab == TAB_HISTORY) {
+            rowAdapter.setData(list);
+        } else {
+            adapter.setData(list);
+        }
     }
 }
