@@ -298,11 +298,12 @@
                         android:layout_height="0dp"
                         android:visibility="gone" />
 
-                    <TextView
+                    <ImageView
                         android:id="@+id/tvPlayUrl"
                         android:layout_width="0dp"
                         android:layout_height="0dp"
-                        android:visibility="gone" />
+                        android:visibility="gone"
+                        tools:ignore="ContentDescription" />
                 </LinearLayout>
             </LinearLayout>
 
