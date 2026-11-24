@@ -128,9 +128,9 @@ public abstract class BaseController extends BaseVideoController implements Gest
         @Override
         public void run() {
             String format = String.format("%.2f", (float) mControlWrapper.getTcpSpeed() / 1024.0 / 1024.0);
-            mSpeedTextTop.setText(format);
-            mSpeedTextTopr.setText(format);
-            mSpeedTextHide.setText(format);
+            if (mSpeedTextTop != null) mSpeedTextTop.setText(format);
+            if (mSpeedTextTopr != null) mSpeedTextTopr.setText(format);
+            if (mSpeedTextHide != null) mSpeedTextHide.setText(format);
             mHandler.postDelayed(this, 1000);
         }
     };
@@ -162,11 +162,13 @@ public abstract class BaseController extends BaseVideoController implements Gest
     @Override
     protected void setProgress(int duration, int position) {
         super.setProgress(duration, position);
-        mPauseTime.setText(PlayerUtils.stringForTime(position) + " / " + PlayerUtils.stringForTime(duration));
+        if (mPauseTime != null) {
+            mPauseTime.setText(PlayerUtils.stringForTime(position) + " / " + PlayerUtils.stringForTime(duration));
+        }
         // takagen99 : Update mini bar (via touch)
         int percent = (int) (((double) position / (double) duration) * 100);
-        mDialogVideoProgressBar.setProgress(percent);
-        mDialogVideoPauseBar.setProgress(percent);
+        if (mDialogVideoProgressBar != null) mDialogVideoProgressBar.setProgress(percent);
+        if (mDialogVideoPauseBar != null) mDialogVideoPauseBar.setProgress(percent);
     }
 
     @Override

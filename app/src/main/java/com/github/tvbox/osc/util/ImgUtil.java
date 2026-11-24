@@ -52,7 +52,13 @@ public class ImgUtil {
     }
 
     public static Style initStyle() {
+        if (ApiConfig.get() == null || ApiConfig.get().getHomeSourceBean() == null) {
+            return null;
+        }
         String bStyle = ApiConfig.get().getHomeSourceBean().getStyle();
+        if (bStyle == null) {
+            return null;
+        }
         if(!bStyle.isEmpty()){
             try {
                 JSONObject jsonObject = new JSONObject(bStyle);

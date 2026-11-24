@@ -167,28 +167,13 @@ public class HomeActivity extends BaseActivity {
         initData();
     }
 
-    /** 聚映：上次崩溃后再次启动时，把堆栈摘要显示出来，便于反馈定位 */
+    /** 聚映 0.1.32：不再弹窗打扰，上次崩溃只写入运行记录 */
     private void showLastCrash() {
         try {
             String crash = com.github.tvbox.osc.util.CrashHandler.readLast(this);
             if (crash == null || crash.isEmpty()) return;
             com.github.tvbox.osc.util.CrashHandler.clear(this);
-            int cut = crash.length() > 700 ? 700 : crash.length();
-            final String head = crash.substring(0, cut);
-            mHandler.postDelayed(() -> {
-                try {
-                    final TipDialog[] holder = new TipDialog[1];
-                    TipDialog d = new TipDialog(HomeActivity.this, "上次启动崩溃：\n" + head,
-                            "关闭", "知道了", new TipDialog.OnListener() {
-                                @Override public void left() { if (holder[0] != null) holder[0].dismiss(); }
-                                @Override public void right() { if (holder[0] != null) holder[0].dismiss(); }
-                                @Override public void cancel() { }
-                            });
-                    holder[0] = d;
-                    d.show();
-                } catch (Throwable ignored) {
-                }
-            }, 800);
+            com.github.tvbox.osc.util.JoyingLog.log("崩溃", "上次启动崩溃记录：" + crash);
         } catch (Throwable th) {
             th.printStackTrace();
         }

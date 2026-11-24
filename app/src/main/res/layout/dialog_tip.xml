@@ -1,65 +1,71 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 聚映 0.1.32 通用提示框：宽度自适应手机屏、长内容可滚动、按钮始终可见 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:padding="16dp">
 
     <LinearLayout
-        android:layout_width="@dimen/vs_440"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:background="@drawable/jy_dialog_bg"
         android:orientation="vertical"
-        android:padding="@dimen/vs_30">
+        android:padding="20dp">
 
-
-        <TextView
-            android:id="@+id/tipInfo"
-            android:layout_width="wrap_content"
+        <ScrollView
+            android:id="@+id/tipScroll"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:lineSpacingExtra="@dimen/ts_50"
-            android:lineSpacingMultiplier="0"
-            android:textAlignment="gravity"
-            android:textColor="@color/color_000000_80"
-            android:textSize="@dimen/ts_24"
-            tools:text="1111111111111111111111111111111111111111111111111111" />
+            android:fadeScrollbars="false"
+            android:scrollbars="vertical">
 
+            <TextView
+                android:id="@+id/tipInfo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:lineSpacingExtra="4dp"
+                android:textColor="@color/color_000000_80"
+                android:textIsSelectable="true"
+                android:textSize="14sp"
+                tools:text="提示内容" />
+        </ScrollView>
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:layout_marginTop="@dimen/vs_30"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
             android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/leftBtn"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:layout_marginRight="@dimen/vs_5"
+                android:layout_marginRight="4dp"
                 android:background="@drawable/jy_dialog_btn"
                 android:focusable="true"
                 android:gravity="center"
-                android:padding="@dimen/vs_10"
+                android:minWidth="96dp"
+                android:padding="10dp"
                 android:text="确定"
                 android:textColor="@color/jy_text"
-                android:textSize="@dimen/ts_22" />
+                android:textSize="14sp" />
 
             <TextView
                 android:id="@+id/rightBtn"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:layout_marginLeft="@dimen/vs_5"
+                android:layout_marginLeft="4dp"
                 android:background="@drawable/jy_dialog_btn"
                 android:focusable="true"
                 android:gravity="center"
-                android:padding="@dimen/vs_10"
+                android:minWidth="96dp"
+                android:padding="10dp"
                 android:text="取消"
                 android:textColor="@color/jy_text"
-                android:textSize="@dimen/ts_22" />
+                android:textSize="14sp" />
         </LinearLayout>
 
     </LinearLayout>
