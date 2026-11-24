@@ -134,6 +134,11 @@ public class DetailActivity extends BaseActivity {
     private View seriesFlagFocus = null;
     private HashMap<String, String> mCheckSources = null;
     private V7GridLayoutManager mGridViewLayoutMgr = null;
+    /** 聚映 0.1.33 手机端：小窗播放；选集后才启动播放；横屏走 PlayActivity 全屏 */
+    private boolean jyPhone = false;
+    private boolean jyStarted = false;
+    private android.widget.TextView jyDetailTitle;
+    private android.widget.TextView jySeriesCount;
     /** 聚映 0.1.31 选集：默认横带（横滑），点「全部」切换为方阵 */
     private boolean jySeriesAllMode = false;
     private TextView jySeriesAllBtn;
@@ -191,7 +196,7 @@ public class DetailActivity extends BaseActivity {
 
     @Override
     protected int getLayoutResID() {
-        return R.layout.activity_detail;
+        return ScreenUtils.isTv(this) ? R.layout.activity_detail : R.layout.activity_detail_phone;
     }
 
     @Override
@@ -240,8 +245,28 @@ public class DetailActivity extends BaseActivity {
         llPlayerFragmentContainer = findViewById(R.id.previewPlayer);
         llPlayerFragmentContainerBlock = findViewById(R.id.previewPlayerBlock);
         ivThumb = findViewById(R.id.ivThumb);
-        llPlayerPlace.setVisibility(showPreview ? View.VISIBLE : View.GONE);
-        ivThumb.setVisibility(!showPreview ? View.VISIBLE : View.GONE);
+        jyPhone = !ScreenUtils.isTv(this);
+        if (jyPhone) {
+            jyDetailTitle = findViewById(R.id.jyDetailTitle);
+            jySeriesCount = findViewById(R.id.jySeriesCount);
+            jyDetailTitle.setText("");
+            View jyDetailBack = findViewById(R.id.jyDetailBack);
+            if (jyDetailBack != null) {
+                jyDetailBack.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        finish();
+                    }
+                });
+            }
+            llPlayerPlace.setVisibility(View.VISIBLE);
+            ivThumb.setVisibility(View.VISIBLE);
+            llPlayerFragmentContainerBlock.setVisibility(View.VISIBLE);
+            llPlayerFragmentContainer.setVisibility(View.GONE);
+        } else {
+            llPlayerPlace.setVisibility(showPreview ? View.VISIBLE : View.GONE);
+            ivThumb.setVisibility(!showPreview ? View.VISIBLE : View.GONE);
+        }
         tvName = findViewById(R.id.tvName);
         tvYear = findViewById(R.id.tvYear);
         tvSite = findViewById(R.id.tvSite);
@@ -332,6 +357,10 @@ public class DetailActivity extends BaseActivity {
             @Override
             public void onClick(View v) {
                 FastClickCheckUtil.check(v);
+                if (jyPhone) {
+                    if (jyStarted) jyOpenLandscapePlay(); else jumpToPlay();
+                    return;
+                }
                 if (showPreview) {
                     toggleFullPreview();
                 } else {
@@ -351,6 +380,17 @@ public class DetailActivity extends BaseActivity {
             @Override
             public void onClick(View v) {
                 FastClickCheckUtil.check(v);
+                if (jyPhone) {
+                    if (jyStarted) {
+                        // 已在小窗播放：点一下显示/隐藏控件，再点右下角旋转按钮进横屏全屏
+                        if (playFragment != null && playFragment.getVodController() != null) {
+                            playFragment.getVodController().show();
+                        }
+                    } else {
+                        jumpToPlay();
+                    }
+                    return;
+                }
                 toggleFullPreview();
             }
         });
@@ -525,7 +565,7 @@ public class DetailActivity extends BaseActivity {
                         reload = true;
                     }
                     //选集全屏 想选集不全屏的注释下面一行
-                    if (showPreview && !fullWindows && playFragment.getPlayer().isPlaying())
+                    if (!jyPhone && showPreview && !fullWindows && playFragment.getPlayer().isPlaying())
                         toggleFullPreview();
                     if (reload || !showPreview) jumpToPlay();
                 }
@@ -561,7 +601,7 @@ public class DetailActivity extends BaseActivity {
             }
         });
 
-        setLoadSir(llLayout);
+        setLoadSir(jyPhone ? findViewById(R.id.jyDetailRoot) : llLayout);
 
         tvName.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -577,6 +617,12 @@ public class DetailActivity extends BaseActivity {
 
     private void jumpToPlay() {
         if (vodInfo != null && vodInfo.seriesMap.get(vodInfo.playFlag).size() > 0) {
+            if (jyPhone) {
+                jyStarted = true;
+                llPlayerFragmentContainer.setVisibility(View.VISIBLE);
+                llPlayerFragmentContainerBlock.setVisibility(View.GONE);
+                ivThumb.setVisibility(View.GONE);
+            }
             preFlag = vodInfo.playFlag;
             Bundle bundle = new Bundle();
             //保存历史
@@ -767,6 +813,7 @@ public class DetailActivity extends BaseActivity {
                     sourceKey = mVideo.sourceKey;
 
                     tvName.setText(mVideo.name);
+                    if (jyDetailTitle != null) jyDetailTitle.setText(mVideo.name);
                     setTextShow(tvSite, getString(R.string.det_source), ApiConfig.get().getSource(firstsourceKey).getName());
                     setTextShow(tvYear, getString(R.string.det_year), mVideo.year == 0 ? "" : String.valueOf(mVideo.year));
                     setTextShow(tvArea, getString(R.string.det_area), mVideo.area);
@@ -833,7 +880,12 @@ public class DetailActivity extends BaseActivity {
                         mGridViewFlag.scrollToPosition(flagScrollTo);
 
                         refreshList();
-                        if (showPreview) {
+                        if (jyPhone) {
+                            // 聚映 0.1.33：手机端进入专辑先看介绍/分集，用户选中集数后才播放
+                            llPlayerFragmentContainer.setVisibility(View.GONE);
+                            llPlayerFragmentContainerBlock.setVisibility(View.VISIBLE);
+                            ivThumb.setVisibility(View.VISIBLE);
+                        } else if (showPreview) {
                             jumpToPlay();
                             llPlayerFragmentContainer.setVisibility(View.VISIBLE);
                             llPlayerFragmentContainerBlock.setVisibility(View.VISIBLE);
@@ -1261,6 +1313,13 @@ public class DetailActivity extends BaseActivity {
 
     @Override
     public void onBackPressed() {
+        if (jyPhone) {
+            if (playFragment != null && playFragment.getPlayer() != null) {
+                playFragment.mVideoView.release();
+            }
+            super.onBackPressed();
+            return;
+        }
         boolean showPreview = Hawk.get(HawkConfig.SHOW_PREVIEW, true);
         if (fullWindows) {
             if (playFragment.onBackPressed())
@@ -1344,6 +1403,23 @@ public class DetailActivity extends BaseActivity {
                     mGridView.scrollToPosition(vodInfo.getplayIndex());
                 }
             }, 100);
+        }
+    }
+
+    /** 聚映 0.1.33：手机端点旋转 -> 直接进横屏全屏播放（不再走竖屏全屏） */
+    public void jyOpenLandscapePlay() {
+        if (vodInfo == null) {
+            return;
+        }
+        try {
+            preFlag = vodInfo.playFlag;
+            insertVod(firstsourceKey, vodInfo);
+            Bundle bundle = new Bundle();
+            bundle.putString("sourceKey", sourceKey);
+            bundle.putSerializable("VodInfo", vodInfo);
+            jumpActivity(PlayActivity.class, bundle);
+        } catch (Throwable th) {
+            th.printStackTrace();
         }
     }
 

@@ -997,7 +997,12 @@ public class VodController extends BaseController {
                     mHandler.removeCallbacks(mHideBottomRunnable);
                     if (mActivity != null) {
                         if (mActivity.getClass().getSimpleName().equals("DetailActivity")) {
-                            ((DetailActivity) mActivity).toggleFullPreview();
+                            if (ScreenUtils.isTv(mActivity)) {
+                                ((DetailActivity) mActivity).toggleFullPreview();
+                            } else {
+                                // 手机端小窗：返回键只收起控件，不进入竖屏全屏
+                                mActivity.finish();
+                            }
                         } else {
                             mActivity.finish();
                         }
@@ -1046,6 +1051,18 @@ public class VodController extends BaseController {
     }
 
     void setLandscapePortrait() {
+        // 聚映 0.1.33：手机端 小窗 -> 横屏全屏；横屏播放页 -> 回到竖屏专辑页
+        if (mActivity != null && !ScreenUtils.isTv(mActivity)) {
+            String cls = mActivity.getClass().getSimpleName();
+            if (cls.equals("DetailActivity")) {
+                ((DetailActivity) mActivity).jyOpenLandscapePlay();
+                return;
+            }
+            if (cls.equals("PlayActivity") || cls.equals("LivePlayActivity")) {
+                mActivity.finish();
+                return;
+            }
+        }
         int requestedOrientation = mActivity.getRequestedOrientation();
         if (requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE || requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE || requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE) {
             mLvPortraitBtn.setImageResource(R.drawable.vtoh);
