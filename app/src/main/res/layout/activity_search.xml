@@ -123,6 +123,17 @@
         android:paddingLeft="16dp"
         android:paddingRight="16dp">
 
+        <!-- 结果条数（三列网格模式） -->
+        <TextView
+            android:id="@+id/jyResultCount"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:layout_marginBottom="8dp"
+            android:textColor="@color/jy_text_sub"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
         <!-- 搜索历史（置于页面首块，紧跟搜索范围下方） -->
         <RelativeLayout
             android:id="@+id/search_tips"
@@ -137,17 +148,22 @@
                 android:layout_height="wrap_content"
                 android:layout_centerVertical="true"
                 android:text="搜索历史"
-                android:textColor="@color/jy_text_sub"
-                android:textSize="13sp" />
+                android:textColor="@color/jy_text"
+                android:textSize="15sp"
+                android:textStyle="bold" />
 
             <ImageView
                 android:id="@+id/clear_history"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:layout_alignParentRight="true"
+                android:layout_marginRight="-6dp"
                 android:layout_centerVertical="true"
-                android:padding="4dp"
-                android:src="@drawable/icon_delete" />
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="清除搜索历史"
+                android:padding="9dp"
+                android:src="@drawable/icon_trash_solid"
+                android:tint="@color/jy_text_sub" />
         </RelativeLayout>
 
         <com.yang.flowlayoutlibrary.FlowLayout
@@ -155,7 +171,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            app:backgroundResource="@drawable/jy_chip_bg"
+            app:backgroundResource="@drawable/jy_chip_history"
             app:itemColor="@color/jy_chip_text" />
 
         <!-- 热门搜索（0.1.15 起隐藏，仅保留控件以兼容原逻辑） -->

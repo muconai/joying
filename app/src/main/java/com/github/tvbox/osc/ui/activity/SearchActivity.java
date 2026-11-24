@@ -112,6 +112,7 @@ public class SearchActivity extends BaseActivity {
     private JySearchScopeDialog scopeDialog;
 
     private RelativeLayout searchTips;
+    private TextView jyResultCount;
     private FlowLayout tv_history;
     private LinearLayout llWord;
 
@@ -223,6 +224,7 @@ public class SearchActivity extends BaseActivity {
         tvScopeHint = findViewById(R.id.tvScopeHint);
         tHotSearchText = findViewById(R.id.mHotSearch_text);
         searchTips = findViewById(R.id.search_tips);
+        jyResultCount = findViewById(R.id.jyResultCount);
         tv_history = findViewById(R.id.tv_history);
         clearHistory = findViewById(R.id.clear_history);
         tvClear = findViewById(R.id.tvClear);
@@ -272,9 +274,9 @@ public class SearchActivity extends BaseActivity {
             }
         });
         mGridView.setHasFixedSize(true);
-        // 聚映：搜索结果固定列表式
-        mGridView.setLayoutManager(new V7LinearLayoutManager(this.mContext, 1, false));
-        searchAdapter = new SearchAdapter();
+        // 聚映：搜索结果与主页一致的三列海报网格
+        mGridView.setLayoutManager(new V7GridLayoutManager(this.mContext, 3));
+        searchAdapter = new SearchAdapter(true);
         mGridView.setAdapter(searchAdapter);
         searchAdapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
             @Override
@@ -454,12 +456,12 @@ public class SearchActivity extends BaseActivity {
     private void initHistoryChipsStyle() {
         try {
             float d = getResources().getDisplayMetrics().density;
-            tv_history.setHorizontalSpacing((int) (8 * d));
-            tv_history.setVerticalSpacing((int) (8 * d));
+            tv_history.setHorizontalSpacing((int) (9 * d));
+            tv_history.setVerticalSpacing((int) (9 * d));
             // FlowLayout.setTextSize 的参数单位是 sp（内部会 sp2px），不能再乘 density
             tv_history.setTextSize(13);
-            tv_history.setTextPaddingH((int) (14 * d));
-            tv_history.setTextPaddingV((int) (8 * d));
+            tv_history.setTextPaddingH((int) (13 * d));
+            tv_history.setTextPaddingV((int) (6 * d));
             llWord.setVisibility(View.GONE);
         } catch (Throwable th) {
             th.printStackTrace();
@@ -768,6 +770,7 @@ public class SearchActivity extends BaseActivity {
         com.github.tvbox.osc.util.JoyingLog.log("搜索", "开始「" + title + "」发源关键词=「" + jySourceKey + "」范围=" + (TextUtils.isEmpty(sKey) ? "全局" : sKey));
         mGridView.setVisibility(View.GONE);
         searchAdapter.setNewData(new ArrayList<>());
+        if (jyResultCount != null) jyResultCount.setVisibility(View.GONE);
         refreshSearchHistory(title);
         searchResult();
     }
@@ -848,6 +851,7 @@ public class SearchActivity extends BaseActivity {
             jyHandler.removeCallbacks(jyRenderRun);
             jyRenderResults();
             if (searchAdapter.getData().size() <= 0) {
+                if (jyResultCount != null) jyResultCount.setVisibility(View.GONE);
                 showEmpty();
             }
             cancel();
@@ -861,6 +865,10 @@ public class SearchActivity extends BaseActivity {
             return;
         }
         searchAdapter.setNewData(list);
+        if (jyResultCount != null) {
+            jyResultCount.setVisibility(View.VISIBLE);
+            jyResultCount.setText("为你找到 " + list.size() + " 个片源 · 按精准度排序");
+        }
         showSuccess();
         tv_history.setVisibility(View.GONE);
         searchTips.setVisibility(View.GONE);
