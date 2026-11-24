@@ -11,7 +11,7 @@
         android:ellipsize="end"
         android:gravity="center"
         android:maxLines="1"
-        android:maxWidth="200dp"
+        android:maxWidth="140dp"
         android:paddingLeft="12dp"
         android:paddingRight="12dp"
         android:textColor="#FF6B5748"

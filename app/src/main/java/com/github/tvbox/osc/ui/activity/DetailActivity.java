@@ -136,6 +136,9 @@ public class DetailActivity extends BaseActivity {
     private V7GridLayoutManager mGridViewLayoutMgr = null;
     /** 聚映 0.1.33 手机端：小窗播放；选集后才启动播放；横屏走 PlayActivity 全屏 */
     private boolean jyPhone = false;
+    private boolean jyHasHistory = false;
+    private int jyResumeIndex = 0;
+    private TextView jyResumeHint;
     private boolean jyStarted = false;
     private android.widget.TextView jyDetailTitle;
     private android.widget.TextView jySeriesCount;
@@ -249,6 +252,7 @@ public class DetailActivity extends BaseActivity {
         if (jyPhone) {
             jyDetailTitle = findViewById(R.id.jyDetailTitle);
             jySeriesCount = findViewById(R.id.jySeriesCount);
+            jyResumeHint = findViewById(R.id.jyResumeHint);
             jyDetailTitle.setText("");
             View jyDetailBack = findViewById(R.id.jyDetailBack);
             if (jyDetailBack != null) {
@@ -626,10 +630,6 @@ public class DetailActivity extends BaseActivity {
                 llPlayerFragmentContainer.setVisibility(View.VISIBLE);
                 llPlayerFragmentContainerBlock.setVisibility(View.GONE);
                 ivThumb.setVisibility(View.GONE);
-                View scrim = findViewById(R.id.jyHeroScrim);
-                if (scrim != null) {
-                    scrim.setVisibility(View.GONE);
-                }
             }
             preFlag = vodInfo.playFlag;
             Bundle bundle = new Bundle();
@@ -720,6 +720,9 @@ public class DetailActivity extends BaseActivity {
             List<VodSeriesGroup> seriesGroupList = getSeriesGroupList();
             if (jyPhone) {
                 // 手机端不分页：所有集数合并成一条横向选集带
+                if (mGridViewFlag != null) {
+                    mGridViewFlag.setVisibility(vodInfo.seriesFlags != null && vodInfo.seriesFlags.size() > 1 ? View.VISIBLE : View.GONE);
+                }
                 seriesGroupAdapter.setNewData(seriesGroupList);
                 seriesAdapter.setNewData(uu.isEmpty() ? new ArrayList<VodInfo.VodSeries>() : uu.get(0));
             } else {
@@ -735,8 +738,35 @@ public class DetailActivity extends BaseActivity {
                     mSeriesGroupView.scrollToPosition(vodInfo.playGroup);
                 }
             }, 100);
+            jyUpdatePlayEntry();
         } catch (Exception e) {
             e.printStackTrace();
+        }
+    }
+
+    /** 聚映 0.1.37：主按钮文案按是否有历史记录切换（播放 / 继续播放 · 第N集） */
+    private void jyUpdatePlayEntry() {
+        if (!jyPhone || tvPlay == null || vodInfo == null) {
+            return;
+        }
+        try {
+            int idx = Math.max(vodInfo.getplayIndex(), 0) + 1;
+            String ep = "第" + idx + "集";
+            if (jyHasHistory) {
+                tvPlay.setText("继续播放 · " + ep);
+                if (jyResumeHint != null) {
+                    jyResumeHint.setText("上次看到" + ep + "，点继续接着播");
+                    jyResumeHint.setVisibility(View.VISIBLE);
+                }
+            } else {
+                tvPlay.setText("播放");
+                if (jyResumeHint != null) {
+                    jyResumeHint.setText("选集后开始播放，不会自动播");
+                    jyResumeHint.setVisibility(View.VISIBLE);
+                }
+            }
+        } catch (Throwable th) {
+            th.printStackTrace();
         }
     }
 
@@ -850,7 +880,14 @@ public class DetailActivity extends BaseActivity {
                     }
                     setTextShow(tvActor, getString(R.string.det_actor), mVideo.actor);
                     setTextShow(tvDirector, getString(R.string.det_dir), mVideo.director);
-                    setTextShow(tvDes, getString(R.string.det_des), removeHtmlTag(mVideo.des));
+                    String jyDes = removeHtmlTag(mVideo.des);
+                    if (TextUtils.isEmpty(jyDes) && !TextUtils.isEmpty(removeHtmlTag(vodInfo.des))) {
+                        jyDes = removeHtmlTag(vodInfo.des);
+                    }
+                    if (TextUtils.isEmpty(jyDes)) {
+                        jyDes = "暂无简介";
+                    }
+                    setTextShow(tvDes, getString(R.string.det_des), jyDes);
                     if (!TextUtils.isEmpty(mVideo.pic)) {
                         // takagen99 : Use Glide instead : Rounding Radius is in pixel
                         ImgUtil.load(mVideo.pic, ivThumb, 14);
@@ -866,6 +903,8 @@ public class DetailActivity extends BaseActivity {
                         VodInfo vodInfoRecord = RoomDataManger.getVodInfo(sourceKey, vodId);
                         // 读取历史记录
                         if (vodInfoRecord != null) {
+                            jyHasHistory = true;
+                            jyResumeIndex = Math.max(vodInfoRecord.playIndex, 0);
                             vodInfo.playIndex = Math.max(vodInfoRecord.playIndex, 0);
                             vodInfo.playGroup = Math.max(vodInfoRecord.playGroup, 0);
                             GroupIndex = vodInfo.playGroup;
@@ -875,6 +914,8 @@ public class DetailActivity extends BaseActivity {
                             vodInfo.playerCfg = vodInfoRecord.playerCfg;
                             vodInfo.reverseSort = vodInfoRecord.reverseSort;
                         } else {
+                            jyHasHistory = false;
+                            jyResumeIndex = 0;
                             vodInfo.playIndex = 0;
                             vodInfo.playGroup = 0;
                             vodInfo.playFlag = null;

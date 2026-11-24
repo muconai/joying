@@ -34,7 +34,12 @@ public class SeriesAdapter extends BaseQuickAdapter<VodInfo.VodSeries, BaseViewH
     protected void convert(BaseViewHolder helper, VodInfo.VodSeries item) {
         TextView tvSeries = helper.getView(R.id.tvSeries);
         if (jyStyle) {
-            helper.setText(R.id.tvSeries, item.name);
+            String label = item.name == null ? "" : item.name;
+            int pos = helper.getLayoutPosition();
+            if (label.length() > 7) {
+                label = "第" + (pos + 1) + "集";
+            }
+            helper.setText(R.id.tvSeries, label);
             View cell = helper.getView(R.id.jySeriesCell);
             View playing = helper.getView(R.id.tvSeriesPlaying);
             cell.setBackgroundResource(item.selected ? R.drawable.jy_ep_on : R.drawable.jy_ep_off);

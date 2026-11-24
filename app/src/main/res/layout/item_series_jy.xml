@@ -20,6 +20,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
+            android:maxWidth="96dp"
             android:textColor="#FF2E2119"
             android:textSize="13sp" />
 
