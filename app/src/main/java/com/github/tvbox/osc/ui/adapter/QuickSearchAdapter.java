@@ -14,17 +14,37 @@ import java.util.ArrayList;
  * @description:
  */
 public class QuickSearchAdapter extends BaseQuickAdapter<Movie.Video, BaseViewHolder> {
+    private boolean jyStyle = false;
+
     public QuickSearchAdapter() {
         super(R.layout.item_quick_search_lite, new ArrayList<>());
     }
 
     public QuickSearchAdapter(boolean jyPhone) {
         super(jyPhone ? R.layout.item_quick_search_jy : R.layout.item_quick_search_lite, new ArrayList<>());
+        this.jyStyle = jyPhone;
     }
 
     @Override
     protected void convert(BaseViewHolder helper, Movie.Video item) {
+        String src = "";
+        try {
+            src = ApiConfig.get().getSource(item.sourceKey).getName();
+        } catch (Throwable ignored) {
+        }
+        if (jyStyle) {
+            helper.setText(R.id.tvName, item.name == null ? "" : item.name);
+            StringBuilder sub = new StringBuilder(src);
+            if (item.type != null && !item.type.isEmpty()) {
+                sub.append(" · ").append(item.type);
+            }
+            if (item.note != null && !item.note.isEmpty()) {
+                sub.append(" · ").append(item.note);
+            }
+            helper.setText(R.id.jySub, sub.toString());
+            return;
+        }
         // lite
-        helper.setText(R.id.tvName, String.format("%s  %s %s %s", ApiConfig.get().getSource(item.sourceKey).getName(), item.name, item.type == null ? "" : item.type, item.note == null ? "" : item.note));        
+        helper.setText(R.id.tvName, String.format("%s  %s %s %s", src, item.name, item.type == null ? "" : item.type, item.note == null ? "" : item.note));
     }
 }

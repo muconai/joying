@@ -14,7 +14,7 @@ android {
         applicationId 'com.joying.com'
         targetSdkVersion 28
         versionCode 1
-        versionName "0.1.41-debug"
+        versionName "0.1.42-debug"
         multiDexEnabled true
         //设置room的Schema的位置
         javaCompileOptions {

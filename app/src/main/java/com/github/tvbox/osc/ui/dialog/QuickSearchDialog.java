@@ -3,6 +3,8 @@ package com.github.tvbox.osc.ui.dialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.view.View;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
@@ -24,6 +26,8 @@ import org.greenrobot.eventbus.ThreadMode;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -37,6 +41,14 @@ public class QuickSearchDialog extends BaseDialog {
     private View jyLoading;
     private String jyQuery = "";
     private boolean jyPhone = true;
+    private final List<Movie.Video> jyRaw = new ArrayList<>();
+    private final Handler jyHandler = new Handler(Looper.getMainLooper());
+    private final Runnable jyRender = new Runnable() {
+        @Override
+        public void run() {
+            jyRenderList();
+        }
+    };
 
     @Override
     public void show() {
@@ -77,15 +89,14 @@ public class QuickSearchDialog extends BaseDialog {
         if (event.type == RefreshEvent.TYPE_QUICK_SEARCH) {
             if (event.obj != null) {
                 List<Movie.Video> data = (List<Movie.Video>) event.obj;
-                List<Movie.Video> filtered = jyFilter(data);
-                searchAdapter.setNewData(filtered);
-                if (jyLoading != null) {
-                    jyLoading.setVisibility(View.GONE);
+                // 多源分批返回：先累积，静默 500ms 再统一过滤渲染，避免数字来回跳
+                for (Movie.Video v : data) {
+                    if (v != null) {
+                        jyRaw.add(v);
+                    }
                 }
-                if (mGridView != null) {
-                    mGridView.setVisibility(filtered.isEmpty() ? View.GONE : View.VISIBLE);
-                }
-                jyUpdateCount();
+                jyHandler.removeCallbacks(jyRender);
+                jyHandler.postDelayed(jyRender, 500);
             }
         } else if (event.type == RefreshEvent.TYPE_QUICK_SEARCH_WORD) {
             if (event.obj != null) {
@@ -99,6 +110,8 @@ public class QuickSearchDialog extends BaseDialog {
     }
 
     private void jyResetState() {
+        jyRaw.clear();
+        jyHandler.removeCallbacks(jyRender);
         if (searchAdapter != null) {
             searchAdapter.setNewData(new ArrayList<Movie.Video>());
         }
@@ -113,66 +126,87 @@ public class QuickSearchDialog extends BaseDialog {
         }
     }
 
-    /** 精准匹配：片名需命中全部关键词；都在一个都没命中时，取命中率最高的一批；同片名同来源去重 */
+    private void jyRenderList() {
+        List<Movie.Video> filtered = jyFilter(jyRaw);
+        if (searchAdapter != null) {
+            searchAdapter.setNewData(filtered);
+        }
+        if (jyLoading != null) {
+            jyLoading.setVisibility(View.GONE);
+        }
+        if (mGridView != null) {
+            mGridView.setVisibility(filtered.isEmpty() ? View.GONE : View.VISIBLE);
+        }
+        jyUpdateCount();
+    }
+
+    private String jyNorm(String s) {
+        if (s == null) return "";
+        return s.replaceAll("[^\\p{IsHan}a-zA-Z0-9]", "").toLowerCase();
+    }
+
+    /** 精准匹配：主标题 + 季/期号双维度打分，取分数最高的一批；同片名同来源去重 */
     private List<Movie.Video> jyFilter(List<Movie.Video> data) {
         List<Movie.Video> out = new ArrayList<>();
         if (data == null || data.isEmpty()) {
             return out;
         }
+        String q = jyNorm(jyQuery);
+        if (q.isEmpty()) {
+            // 没有关键词就按返回顺序取前 30 条
+            Set<String> seen0 = new HashSet<>();
+            for (Movie.Video v : data) {
+                if (v != null && v.name != null && seen0.add(v.name + "|" + v.sourceKey)) {
+                    out.add(v);
+                }
+                if (out.size() >= 30) break;
+            }
+            return out;
+        }
         List<String> tokens = new ArrayList<>();
-        if (jyQuery != null) {
-            for (String t : jyQuery.split("[\\s，,。·、|｜/()（）\\[\\]【】]+")) {
-                if (!t.isEmpty()) {
-                    tokens.add(t);
-                }
-            }
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("第([一二三四五六七八九十0-9]+)(季|期|集|部|话)").matcher(q);
+        String main = q;
+        String ep = "";
+        if (m.find()) {
+            main = q.substring(0, m.start()) + q.substring(m.end());
+            ep = m.group(1);
         }
-        if (tokens.isEmpty()) {
-            return data;
-        }
+        if (main.length() >= 2) tokens.add(main);
+        if (!ep.isEmpty() && ep.length() <= 2) tokens.add(ep);
+        if (tokens.isEmpty()) tokens.add(q);
+        final List<Integer> scores = new ArrayList<>();
+        final List<Movie.Video> ranked = new ArrayList<>();
         Set<String> seen = new HashSet<>();
+        int maxScore = 0;
         for (Movie.Video v : data) {
-            if (v == null || v.name == null) {
-                continue;
-            }
-            int hit = 0;
+            if (v == null || v.name == null) continue;
+            String n = jyNorm(v.name);
+            int score = 0;
             for (String t : tokens) {
-                if (v.name.replaceAll("\\s", "").contains(t)) {
-                    hit++;
+                if (n.contains(t)) {
+                    score += Math.min(t.length(), 12);
                 }
             }
-            if (hit < tokens.size()) {
-                continue;
+            if (score <= 0) continue;
+            if (!seen.add(v.name + "|" + v.sourceKey)) continue;
+            ranked.add(v);
+            scores.add(score);
+            if (score > maxScore) maxScore = score;
+        }
+        if (ranked.isEmpty()) {
+            return out;
+        }
+        final int best = maxScore;
+        for (int i = 0; i < ranked.size(); i++) {
+            if (scores.get(i) >= Math.max(2, best * 0.6f)) {
+                out.add(ranked.get(i));
             }
-            String key = v.name + "|" + v.sourceKey;
-            if (!seen.add(key)) {
-                continue;
-            }
-            out.add(v);
         }
         if (out.isEmpty()) {
-            // 没有全命中的，退回命中率最高的一批，避免“搜不到”
-            int best = 0;
-            for (Movie.Video v : data) {
-                if (v == null || v.name == null) continue;
-                int hit = 0;
-                for (String t : tokens) {
-                    if (v.name.contains(t)) hit++;
-                }
-                if (hit > best) best = hit;
-            }
-            if (best > 0) {
-                for (Movie.Video v : data) {
-                    if (v == null || v.name == null) continue;
-                    int hit = 0;
-                    for (String t : tokens) {
-                        if (v.name.contains(t)) hit++;
-                    }
-                    if (hit == best && seen.add(v.name + "|" + v.sourceKey)) {
-                        out.add(v);
-                    }
-                }
-            }
+            out.add(ranked.get(0));
+        }
+        if (out.size() > 20) {
+            out = new ArrayList<>(out.subList(0, 20));
         }
         return out;
     }
