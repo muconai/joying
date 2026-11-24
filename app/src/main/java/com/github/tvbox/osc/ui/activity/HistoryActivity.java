@@ -12,12 +12,16 @@ import com.github.tvbox.osc.base.BaseActivity;
 import com.github.tvbox.osc.bean.VodInfo;
 import com.github.tvbox.osc.cache.RoomDataManger;
 import com.github.tvbox.osc.event.RefreshEvent;
+import androidx.recyclerview.widget.LinearLayoutManager;
+
 import com.github.tvbox.osc.ui.adapter.HistoryAdapter;
 import com.github.tvbox.osc.ui.dialog.ConfirmClearDialog;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
 import com.github.tvbox.osc.util.HawkConfig;
+import com.github.tvbox.osc.util.ScreenUtils;
 import com.owen.tvrecyclerview.widget.TvRecyclerView;
 import com.owen.tvrecyclerview.widget.V7GridLayoutManager;
+import me.jessyan.autosize.utils.AutoSizeUtils;
 
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
@@ -70,8 +74,16 @@ public class HistoryActivity extends BaseActivity {
         tvClear = findViewById(R.id.tvClear);
         mGridView = findViewById(R.id.mGridView);
         mGridView.setHasFixedSize(true);
-        mGridView.setLayoutManager(new V7GridLayoutManager(this.mContext, isBaseOnWidth() ? 5 : 6));
-        historyAdapter = new HistoryAdapter();
+        boolean jyRow = !ScreenUtils.isTv(this);
+        if (jyRow) {
+            mGridView.setLayoutManager(new LinearLayoutManager(this.mContext));
+            int pad = AutoSizeUtils.dp2px(this, 13);
+            mGridView.setPadding(pad, AutoSizeUtils.dp2px(this, 6), pad, pad);
+            mGridView.setClipToPadding(false);
+        } else {
+            mGridView.setLayoutManager(new V7GridLayoutManager(this.mContext, isBaseOnWidth() ? 5 : 6));
+        }
+        historyAdapter = new HistoryAdapter(jyRow);
         mGridView.setAdapter(historyAdapter);
         tvDelete.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -100,11 +112,17 @@ public class HistoryActivity extends BaseActivity {
         mGridView.setOnItemListener(new TvRecyclerView.OnItemListener() {
             @Override
             public void onItemPreSelected(TvRecyclerView parent, View itemView, int position) {
+                if (!ScreenUtils.isTv(getApplicationContext())) {
+                    return;
+                }
                 itemView.animate().scaleX(1.0f).scaleY(1.0f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
             }
 
             @Override
             public void onItemSelected(TvRecyclerView parent, View itemView, int position) {
+                if (!ScreenUtils.isTv(getApplicationContext())) {
+                    return;
+                }
                 itemView.animate().scaleX(1.2f).scaleY(1.2f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
             }
 
