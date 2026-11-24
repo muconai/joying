@@ -626,6 +626,10 @@ public class DetailActivity extends BaseActivity {
                 llPlayerFragmentContainer.setVisibility(View.VISIBLE);
                 llPlayerFragmentContainerBlock.setVisibility(View.GONE);
                 ivThumb.setVisibility(View.GONE);
+                View scrim = findViewById(R.id.jyHeroScrim);
+                if (scrim != null) {
+                    scrim.setVisibility(View.GONE);
+                }
             }
             preFlag = vodInfo.playFlag;
             Bundle bundle = new Bundle();
@@ -714,9 +718,15 @@ public class DetailActivity extends BaseActivity {
             }
 
             List<VodSeriesGroup> seriesGroupList = getSeriesGroupList();
-            seriesGroupList.get(vodInfo.playGroup).selected = true;
-            seriesGroupAdapter.setNewData(seriesGroupList);
-            seriesAdapter.setNewData(uu.get(vodInfo.playGroup));
+            if (jyPhone) {
+                // 手机端不分页：所有集数合并成一条横向选集带
+                seriesGroupAdapter.setNewData(seriesGroupList);
+                seriesAdapter.setNewData(uu.isEmpty() ? new ArrayList<VodInfo.VodSeries>() : uu.get(0));
+            } else {
+                seriesGroupList.get(vodInfo.playGroup).selected = true;
+                seriesGroupAdapter.setNewData(seriesGroupList);
+                seriesAdapter.setNewData(uu.get(vodInfo.playGroup));
+            }
 
             mGridView.postDelayed(new Runnable() {
                 @Override
@@ -740,6 +750,17 @@ public class DetailActivity extends BaseActivity {
         try {
             List<VodInfo.VodSeries> vodSeries = vodInfo.seriesMap.get(vodInfo.playFlag);
             int size = vodSeries.size();
+            if (jyPhone) {
+                GroupCount = size;
+                vodInfo.playGroupCount = size;
+                GroupIndex = 0;
+                uu.clear();
+                uu.add(new ArrayList<>(vodSeries));
+                if (mSeriesGroupView != null) {
+                    mSeriesGroupView.setVisibility(View.GONE);
+                }
+                return arrayList;
+            }
             GroupCount = size > 2500.0d ? 300 : size > 1500.0d ? 200 : size > 1000.0d ? 150 : size > 500.0d ? 100 : size > 300.0d ? 50 : size > 100.0d ? 30 : 20;
             vodInfo.playGroupCount = GroupCount;
             GroupIndex = (int) Math.floor(vodInfo.getplayIndex() / (GroupCount + 0.0f));

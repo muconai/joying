@@ -32,11 +32,17 @@
             android:layout_height="match_parent"
             android:visibility="gone" />
 
+        <View
+            android:id="@+id/jyHeroScrim"
+            android:layout_width="match_parent"
+            android:layout_height="170dp"
+            android:layout_gravity="bottom"
+            android:background="@drawable/jy_hero_scrim" />
+
         <LinearLayout
             android:id="@+id/previewPlayerBlock"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@drawable/jy_hero_scrim"
             android:gravity="bottom"
             android:orientation="vertical"
             android:paddingLeft="18dp"
@@ -141,12 +147,12 @@
 
                 <TextView
                     android:id="@+id/tvCollect"
-                    android:layout_width="96dp"
+                    android:layout_width="72dp"
                     android:layout_height="44dp"
-                    android:layout_marginStart="10dp"
-                    android:background="@drawable/jy_circle_white"
+                    android:layout_marginStart="6dp"
+                    android:background="@android:color/transparent"
                     android:gravity="center"
-                    android:text="收藏"
+                    android:text="☆ 收藏"
                     android:textColor="@color/jy_text"
                     android:textSize="14sp" />
             </LinearLayout>
@@ -210,9 +216,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:ellipsize="end"
                     android:lineSpacingExtra="4dp"
-                    android:maxLines="3"
                     android:textColor="@color/jy_text_sub"
                     android:textSize="13sp"
                     tools:text="剧情简介……" />
@@ -229,7 +233,8 @@
                     android:paddingBottom="6dp"
                     android:text="展开"
                     android:textColor="@color/jy_brand"
-                    android:textSize="12sp" />
+                    android:textSize="12sp"
+                    android:visibility="gone" />
 
                 <View
                     android:layout_width="match_parent"
