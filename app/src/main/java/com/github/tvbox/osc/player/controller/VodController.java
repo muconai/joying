@@ -1037,6 +1037,13 @@ public class VodController extends BaseController {
 
     }
 
+    /** 聚映 0.1.40：小窗时不显示播放器自带返回（页面已有返回），横屏时再显示 */
+    public void setJyBackVisible(boolean visible) {
+        if (mBack != null) {
+            mBack.setVisibility(visible ? View.VISIBLE : View.GONE);
+        }
+    }
+
     public void initLandscapePortraitBtnInfo() {
         if (!ScreenUtils.isTv(getContext())) {
             mLandscapePortraitBtn.setVisibility(View.VISIBLE);

@@ -22,6 +22,7 @@ import android.view.View;
 import android.content.pm.ActivityInfo;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -632,6 +633,7 @@ public class DetailActivity extends BaseActivity {
                 llPlayerFragmentContainer.setVisibility(View.VISIBLE);
                 llPlayerFragmentContainerBlock.setVisibility(View.GONE);
                 ivThumb.setVisibility(View.GONE);
+                jySetPlayerBackVisible(false);
             }
             preFlag = vodInfo.playFlag;
             Bundle bundle = new Bundle();
@@ -1513,6 +1515,18 @@ public class DetailActivity extends BaseActivity {
         jyApplyLandscapeUi(true);
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         jyApplyImmersive(true);
+        View cover = findViewById(R.id.jyCoverFrame);
+        if (cover != null) {
+            cover.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (jyLandscape) {
+                        jyApplyLandscapeUi(true);
+                    }
+                }
+            }, 320);
+        }
+        jySetPlayerBackVisible(true);
         if (playFragment != null && playFragment.getVodController() != null) {
             playFragment.getVodController().show();
         }
@@ -1525,6 +1539,7 @@ public class DetailActivity extends BaseActivity {
         }
         jyLandscape = false;
         jyApplyLandscapeUi(false);
+        jySetPlayerBackVisible(false);
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         jyApplyImmersive(false);
     }
@@ -1534,15 +1549,41 @@ public class DetailActivity extends BaseActivity {
         View info = findViewById(R.id.jyInfoBlock);
         View intro = findViewById(R.id.jyIntroCard);
         View series = findViewById(R.id.jySeriesCard);
+        View root = findViewById(R.id.jyDetailRoot);
+        View scroll = findViewById(R.id.jyDetailScroll);
+        View ll = findViewById(R.id.llLayout);
         if (cover != null) {
             // 封面父容器是 LinearLayout，必须用 LinearLayout.LayoutParams（0.1.38 崩溃点）
             LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) cover.getLayoutParams();
-            lp.height = landscape ? ViewGroup.LayoutParams.MATCH_PARENT : Math.round(250 * getResources().getDisplayMetrics().density);
+            if (landscape) {
+                // 用整屏高度，避免 wrap_content 父容器留下底部空白条
+                int h = (root != null && root.getHeight() > 0) ? root.getHeight()
+                        : getResources().getDisplayMetrics().heightPixels;
+                lp.height = h;
+            } else {
+                lp.height = Math.round(250 * getResources().getDisplayMetrics().density);
+            }
             cover.setLayoutParams(lp);
+        }
+        if (ll != null) {
+            int padBottom = landscape ? 0 : Math.round(20 * getResources().getDisplayMetrics().density);
+            ll.setPadding(0, 0, 0, padBottom);
+        }
+        if (scroll instanceof ScrollView) {
+            ((ScrollView) scroll).setFillViewport(!landscape);
         }
         if (info != null) info.setVisibility(landscape ? View.GONE : View.VISIBLE);
         if (intro != null) intro.setVisibility(landscape ? View.GONE : View.VISIBLE);
         if (series != null) series.setVisibility(landscape ? View.GONE : View.VISIBLE);
+    }
+
+    private void jySetPlayerBackVisible(boolean visible) {
+        try {
+            if (playFragment != null && playFragment.getVodController() != null) {
+                playFragment.getVodController().setJyBackVisible(visible);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private void jyApplyImmersive(boolean immersive) {
