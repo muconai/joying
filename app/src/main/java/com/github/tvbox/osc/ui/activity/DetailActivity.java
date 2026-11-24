@@ -262,7 +262,9 @@ public class DetailActivity extends BaseActivity {
                 jyDetailBack.setOnClickListener(new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        finish();
+                        FastClickCheckUtil.check(v);
+                        // 走统一返回：手机端会先释放播放器再 finish，横屏则先退出横屏
+                        onBackPressed();
                     }
                 });
             }

@@ -22,7 +22,7 @@ public class SearchAdapter extends BaseQuickAdapter<Movie.Video, BaseViewHolder>
     @Override
     protected void convert(BaseViewHolder helper, Movie.Video item) {
         // 聚映：列表行 = 封面 + 片名 + 来源/类型 + 更新备注
-        helper.setText(R.id.tvName, item.name);
+        helper.setText(R.id.tvName, com.github.tvbox.osc.util.JyNameMatch.pretty(item.name));
         String site = "";
         try {
             site = ApiConfig.get().getSource(item.sourceKey).getName();

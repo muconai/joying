@@ -7,6 +7,8 @@ import android.content.Intent;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -54,6 +56,7 @@ import com.github.tvbox.osc.ui.tv.widget.CustomEditText;
 import com.github.tvbox.osc.ui.tv.widget.SearchKeyboard;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
 import com.github.tvbox.osc.util.HawkConfig;
+import com.github.tvbox.osc.util.JyNameMatch;
 import com.github.tvbox.osc.util.SearchHelper;
 import com.github.tvbox.osc.util.SettingsUtil;
 import com.github.tvbox.osc.viewmodel.SourceViewModel;
@@ -117,6 +120,18 @@ public class SearchActivity extends BaseActivity {
 
     private String sKey;
     public String keyword;
+    /** 聚映：用户输入的原始关键词（用于打分） */
+    private String jyQuery = "";
+    /** 聚映：真正发给源站的关键词（去掉季/期后的主标题，源站更容易命中） */
+    private String jySourceKey = "";
+    private final List<Movie.Video> jyRaw = new ArrayList<>();
+    private final Handler jyHandler = new Handler(Looper.getMainLooper());
+    private final Runnable jyRenderRun = new Runnable() {
+        @Override
+        public void run() {
+            jyRenderResults();
+        }
+    };
 
     private TextView tHotSearchText;
     private static ArrayList<String> hots = new ArrayList<>();
@@ -439,11 +454,12 @@ public class SearchActivity extends BaseActivity {
     private void initHistoryChipsStyle() {
         try {
             float d = getResources().getDisplayMetrics().density;
-            tv_history.setHorizontalSpacing((int) (10 * d));
-            tv_history.setVerticalSpacing((int) (10 * d));
-            tv_history.setTextSize((int) (12 * d));
+            tv_history.setHorizontalSpacing((int) (8 * d));
+            tv_history.setVerticalSpacing((int) (8 * d));
+            // FlowLayout.setTextSize 的参数单位是 sp（内部会 sp2px），不能再乘 density
+            tv_history.setTextSize(13);
             tv_history.setTextPaddingH((int) (14 * d));
-            tv_history.setTextPaddingV((int) (7 * d));
+            tv_history.setTextPaddingV((int) (8 * d));
             llWord.setVisibility(View.GONE);
         } catch (Throwable th) {
             th.printStackTrace();
@@ -741,10 +757,15 @@ public class SearchActivity extends BaseActivity {
     }
 
     private void search(String title) {
-        com.github.tvbox.osc.util.JoyingLog.log("搜索", "开始「" + title + "」范围=" + (TextUtils.isEmpty(sKey) ? "全局" : sKey));
         cancel();
         showLoading();
         this.searchTitle = title;
+        this.jyQuery = title == null ? "" : title;
+        String[] tk = JyNameMatch.tokens(jyQuery);
+        this.jySourceKey = (tk[0] != null && tk[0].length() >= 2) ? tk[0] : jyQuery;
+        jyRaw.clear();
+        jyHandler.removeCallbacks(jyRenderRun);
+        com.github.tvbox.osc.util.JoyingLog.log("搜索", "开始「" + title + "」发源关键词=「" + jySourceKey + "」范围=" + (TextUtils.isEmpty(sKey) ? "全局" : sKey));
         mGridView.setVisibility(View.GONE);
         searchAdapter.setNewData(new ArrayList<>());
         refreshSearchHistory(title);
@@ -804,7 +825,7 @@ public class SearchActivity extends BaseActivity {
             sourceViewModel.execute(new Runnable() {
                 @Override
                 public void run() {
-                    sourceViewModel.getSearch(key, searchTitle);
+                    sourceViewModel.getSearch(key, jySourceKey);
                 }
             });
         }
@@ -812,29 +833,39 @@ public class SearchActivity extends BaseActivity {
 
     private void searchData(AbsXml absXml) {
         if (absXml != null && absXml.movie != null && absXml.movie.videoList != null && absXml.movie.videoList.size() > 0) {
-            List<Movie.Video> data = new ArrayList<>();
             for (Movie.Video video : absXml.movie.videoList) {
-                data.add(video);
+                if (video != null && video.name != null) {
+                    jyRaw.add(video);
+                }
             }
-            if (searchAdapter.getData().size() > 0) {
-                searchAdapter.addData(data);
-            } else {
-                showSuccess();
-                searchAdapter.setNewData(data);
-                tv_history.setVisibility(View.GONE);
-                searchTips.setVisibility(View.GONE);
-                llWord.setVisibility(View.GONE);
-                mGridView.setVisibility(View.VISIBLE);
-            }
+            // 多源陆续返回时不要每次 setNewData 打乱列表，静默 400ms 再统一排序渲染
+            jyHandler.removeCallbacks(jyRenderRun);
+            jyHandler.postDelayed(jyRenderRun, 400);
         }
 
         int count = allRunCount.decrementAndGet();
         if (count <= 0) {
+            jyHandler.removeCallbacks(jyRenderRun);
+            jyRenderResults();
             if (searchAdapter.getData().size() <= 0) {
                 showEmpty();
             }
             cancel();
         }
+    }
+
+    /** 聚映：按片名打分排序后逐条列出（同名同源去重，最多 100 条） */
+    private void jyRenderResults() {
+        List<Movie.Video> list = JyNameMatch.rank(jyRaw, jyQuery, 100);
+        if (list.isEmpty()) {
+            return;
+        }
+        searchAdapter.setNewData(list);
+        showSuccess();
+        tv_history.setVisibility(View.GONE);
+        searchTips.setVisibility(View.GONE);
+        llWord.setVisibility(View.GONE);
+        mGridView.setVisibility(View.VISIBLE);
     }
 
     private void cancel() {

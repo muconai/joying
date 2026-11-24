@@ -48,17 +48,6 @@
                     android:layout_height="match_parent"
                     android:visibility="gone" />
 
-                <ImageView
-                    android:id="@+id/jyDetailBack"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:layout_gravity="top|left"
-                    android:layout_marginLeft="12dp"
-                    android:layout_marginTop="12dp"
-                    android:contentDescription="返回"
-                    android:padding="8dp"
-                    android:src="@drawable/jy_ic_back_white" />
-
                 <LinearLayout
                     android:id="@+id/previewPlayerBlock"
                     android:layout_width="match_parent"
@@ -75,6 +64,19 @@
                         android:textColor="@color/jy_white"
                         android:textSize="18sp" />
                 </LinearLayout>
+
+                <ImageView
+                    android:id="@+id/jyDetailBack"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_gravity="top|left"
+                    android:layout_marginLeft="10dp"
+                    android:layout_marginTop="10dp"
+                    android:clickable="true"
+                    android:contentDescription="返回"
+                    android:focusable="true"
+                    android:padding="9dp"
+                    android:src="@drawable/jy_ic_back_white" />
             </FrameLayout>
 
             <!-- 标题与信息 -->
