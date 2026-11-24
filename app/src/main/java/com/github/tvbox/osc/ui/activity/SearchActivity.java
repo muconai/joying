@@ -72,7 +72,7 @@ import com.orhanobut.hawk.Hawk;
 import com.owen.tvrecyclerview.widget.TvRecyclerView;
 import com.owen.tvrecyclerview.widget.V7GridLayoutManager;
 import com.owen.tvrecyclerview.widget.V7LinearLayoutManager;
-import com.yang.flowlayoutlibrary.FlowLayout;
+import com.github.tvbox.osc.ui.widget.JyTagFlowLayout;
 
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
@@ -113,7 +113,7 @@ public class SearchActivity extends BaseActivity {
 
     private RelativeLayout searchTips;
     private TextView jyResultCount;
-    private FlowLayout tv_history;
+    private JyTagFlowLayout tv_history;
     private LinearLayout llWord;
 
     private ImageView clearHistory;
@@ -452,16 +452,9 @@ public class SearchActivity extends BaseActivity {
         updateScopeButton();
     }
 
-    /** 聚映：搜索历史胶囊尺寸按 dp 计算（原布局用 mm 会被 AutoSize 压成极小） */
+    /** 聚映：搜索历史标签尺寸已内置在 JyTagFlowLayout 里（30dp 高 / 6dp 圆角 / 13sp） */
     private void initHistoryChipsStyle() {
         try {
-            float d = getResources().getDisplayMetrics().density;
-            tv_history.setHorizontalSpacing((int) (9 * d));
-            tv_history.setVerticalSpacing((int) (9 * d));
-            // FlowLayout.setTextSize 的参数单位是 sp（内部会 sp2px），不能再乘 density
-            tv_history.setTextSize(13);
-            tv_history.setTextPaddingH((int) (13 * d));
-            tv_history.setTextPaddingV((int) (6 * d));
             llWord.setVisibility(View.GONE);
         } catch (Throwable th) {
             th.printStackTrace();
@@ -595,8 +588,9 @@ public class SearchActivity extends BaseActivity {
             historyList.add(history.searchKeyWords);
         }
         Collections.reverse(historyList);
-        tv_history.setViews(historyList, new FlowLayout.OnItemClickListener() {
-            public void onItemClick(String content) {
+        tv_history.setTags(historyList, new JyTagFlowLayout.OnTagClickListener() {
+            @Override
+            public void onTagClick(String content) {
                 etSearch.setText(content);
                 if (Hawk.get(HawkConfig.FAST_SEARCH_MODE, false)) {
                     Bundle bundle = new Bundle();

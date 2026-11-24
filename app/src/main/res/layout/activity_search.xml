@@ -166,13 +166,11 @@
                 android:tint="@color/jy_text_sub" />
         </RelativeLayout>
 
-        <com.yang.flowlayoutlibrary.FlowLayout
+        <com.github.tvbox.osc.ui.widget.JyTagFlowLayout
             android:id="@+id/tv_history"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            app:backgroundResource="@drawable/jy_chip_history"
-            app:itemColor="@color/jy_chip_text" />
+            android:layout_marginTop="4dp" />
 
         <!-- 热门搜索（0.1.15 起隐藏，仅保留控件以兼容原逻辑） -->
         <LinearLayout
