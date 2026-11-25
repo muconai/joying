@@ -161,6 +161,11 @@ public class DetailActivity extends BaseActivity {
     /** 聚映 0.1.31 选集：默认横带（横滑），点「全部」切换为方阵 */
     private boolean jySeriesAllMode = false;
     private TextView jySeriesAllBtn;
+    /** 聚映 0.1.66：选集标题行的正序/倒序切换 */
+    private TextView jySeriesSortBtn;
+    /** 聚映 0.1.66：播放区按视频原始比例算高度，0 表示未知（默认按 16:9） */
+    private float jyVideoRatio = 0f;
+    private Runnable jyRatioPoll = null;
     private String preFlag = "";
     private List<Runnable> pauseRunnable = null;
     private String searchTitle = "";
@@ -364,6 +369,22 @@ public class DetailActivity extends BaseActivity {
                     openAllPanel();
                 }
             });
+        }
+        jySeriesSortBtn = findViewById(R.id.jySeriesSortBtn);
+        if (jySeriesSortBtn != null && !ScreenUtils.isTv(this)) {
+            jySeriesSortBtn.setVisibility(View.VISIBLE);
+            jySeriesSortBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    FastClickCheckUtil.check(v);
+                    jyToggleSort();
+                }
+            });
+            jyUpdateSortBtnText();
+        }
+        if (jyPhone) {
+            // 播放区高宽比：一开始按 16:9 撑满屏宽，等播放器报出真实宽高再校正
+            jyApplyCoverHeight();
         }
         jyDescToggle = findViewById(R.id.jyDescToggle);
         if (jyDescToggle != null) {
@@ -666,6 +687,7 @@ public class DetailActivity extends BaseActivity {
                         vodInfo.playIndex = position;
                         vodInfo.playGroup = GroupIndex;
                         reload = true;
+                        if (jyPhone) jyCenterSeries(position);
                     }
                     //解决当前集不刷新的BUG
                     if (!vodInfo.playFlag.equals(preFlag)) {
@@ -730,6 +752,8 @@ public class DetailActivity extends BaseActivity {
                 llPlayerFragmentContainerBlock.setVisibility(View.GONE);
                 ivThumb.setVisibility(View.GONE);
                 jyBigBackVisible(false);
+                // 起了播放器之后等它报出真实视频宽高，再把播放区高度校正成原始比例
+                jyWatchVideoRatio();
             }
             preFlag = vodInfo.playFlag;
             Bundle bundle = new Bundle();
@@ -836,11 +860,17 @@ public class DetailActivity extends BaseActivity {
             mGridView.postDelayed(new Runnable() {
                 @Override
                 public void run() {
-                    mGridView.scrollToPosition(vodInfo.playGroup);
-                    mSeriesGroupView.scrollToPosition(vodInfo.playGroup);
+                    if (jyPhone) {
+                        // 手机端：把正在播放的那一集挪到选集带正中
+                        jyCenterSeries(vodInfo == null ? 0 : vodInfo.getplayIndex());
+                    } else {
+                        mGridView.scrollToPosition(vodInfo.playGroup);
+                        mSeriesGroupView.scrollToPosition(vodInfo.playGroup);
+                    }
                 }
             }, 100);
             jyUpdatePlayEntry();
+            jyUpdateSortBtnText();
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -1601,6 +1631,136 @@ public class DetailActivity extends BaseActivity {
         if (jySeriesAllBtn != null) jySeriesAllBtn.setText("全部");
     }
 
+    /** 聚映 0.1.66：播放区宽度铺满屏宽，高度按视频原始比例算（不再固定高度导致拉伸/黑边） */
+    private void jyApplyCoverHeight() {
+        if (!jyPhone || jyLandscape) return;
+        View cover = findViewById(R.id.jyCoverFrame);
+        View root = findViewById(R.id.jyDetailRoot);
+        if (cover == null) return;
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) cover.getLayoutParams();
+        if (lp == null) return;
+        int w = (root != null && root.getWidth() > 0) ? root.getWidth()
+                : getResources().getDisplayMetrics().widthPixels;
+        if (w <= 0) return;
+        float ratio = (jyVideoRatio > 0.2f && jyVideoRatio < 3.2f) ? jyVideoRatio : 9f / 16f;
+        int h = Math.round(w * ratio);
+        if (lp.height != h) {
+            lp.height = h;
+            cover.setLayoutParams(lp);
+        }
+    }
+
+    /** 聚映 0.1.66：轮询播放器上报的视频宽高，拿到真实比例后校正播放区高度 */
+    private void jyWatchVideoRatio() {
+        if (!jyPhone || llPlayerFragmentContainer == null) return;
+        if (jyRatioPoll != null) {
+            llPlayerFragmentContainer.removeCallbacks(jyRatioPoll);
+            jyRatioPoll = null;
+        }
+        final int[] tries = {0};
+        jyRatioPoll = new Runnable() {
+            @Override
+            public void run() {
+                tries[0]++;
+                int vw = 0;
+                int vh = 0;
+                try {
+                    if (playFragment != null && playFragment.mVideoView != null) {
+                        int[] sz = playFragment.mVideoView.getVideoSize();
+                        if (sz != null && sz.length >= 2) {
+                            vw = sz[0];
+                            vh = sz[1];
+                        }
+                    }
+                } catch (Throwable th) {
+                    th.printStackTrace();
+                }
+                if (vw > 1 && vh > 1) {
+                    float r = vh / (float) vw;
+                    if (Math.abs(r - jyVideoRatio) > 0.01f) {
+                        jyVideoRatio = r;
+                        jyApplyCoverHeight();
+                    }
+                }
+                if (tries[0] < 30 && llPlayerFragmentContainer != null) {
+                    llPlayerFragmentContainer.postDelayed(this, 400);
+                }
+            }
+        };
+        llPlayerFragmentContainer.postDelayed(jyRatioPoll, 400);
+    }
+
+    /** 聚映 0.1.66：把当前播放集挪到选集带正中（只在播集变化时触发一次，之后用户可自由滑动） */
+    private void jyCenterSeries(final int index) {
+        if (mGridView == null || index < 0) return;
+        final int target = index;
+        mGridView.postDelayed(new Runnable() {
+            int tries = 0;
+
+            @Override
+            public void run() {
+                tries++;
+                int w = mGridView.getWidth();
+                if (w <= 0) {
+                    if (tries < 4) mGridView.postDelayed(this, 120);
+                    return;
+                }
+                for (int i = 0; i < mGridView.getChildCount(); i++) {
+                    View c = mGridView.getChildAt(i);
+                    if (c == null) continue;
+                    int p;
+                    try {
+                        p = mGridView.getChildAdapterPosition(c);
+                    } catch (Throwable th) {
+                        continue;
+                    }
+                    if (p == target) {
+                        int dx = (c.getLeft() + c.getRight()) / 2 - w / 2;
+                        if (Math.abs(dx) > 1) mGridView.smoothScrollBy(dx, 0);
+                        return;
+                    }
+                }
+                mGridView.scrollToPosition(target);
+                if (tries < 4) mGridView.postDelayed(this, 150);
+            }
+        }, 80);
+    }
+
+    /** 聚映 0.1.66：正序/倒序切换，播集本身不变（只换排列方向） */
+    private void jyToggleSort() {
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.size() <= 0) return;
+        try {
+            List<VodInfo.VodSeries> list = vodInfo.seriesMap.get(vodInfo.playFlag);
+            if (list == null || list.isEmpty()) return;
+            int cur = Math.max(vodInfo.getplayIndex(), 0);
+            VodInfo.VodSeries curItem = cur < list.size() ? list.get(cur) : null;
+            if (curItem != null) curItem.selected = false;
+            vodInfo.reverseSort = !vodInfo.reverseSort;
+            preFlag = "";
+            vodInfo.reverse();
+            if (curItem != null) {
+                int ni = list.indexOf(curItem);
+                if (ni >= 0) {
+                    vodInfo.playIndex = ni;
+                    vodInfo.playGroup = 0;
+                }
+                curItem.selected = true;
+            }
+            refreshList();
+            insertVod(firstsourceKey, vodInfo);
+            updateSortButtonText();
+            jyUpdateSortBtnText();
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    private void jyUpdateSortBtnText() {
+        if (jySeriesSortBtn != null) {
+            jySeriesSortBtn.setText(vodInfo != null && vodInfo.reverseSort ? "倒序" : "正序");
+        }
+    }
+
     /** 聚映 0.1.65：打开「全部」面板，从播放画面下沿开始，不遮挡播放区 */
     private void openAllPanel() {
         if (jyAllPanel == null || vodInfo == null) return;
@@ -1680,6 +1840,7 @@ public class DetailActivity extends BaseActivity {
             if (seriesAdapter != null) seriesAdapter.notifyDataSetChanged();
             if (jyAllSeriesAdapter != null) jyAllSeriesAdapter.notifyDataSetChanged();
             closeAllPanel();
+            jyCenterSeries(position);
             jumpToPlay();
         } catch (Throwable th) {
             th.printStackTrace();
@@ -1786,10 +1947,12 @@ public class DetailActivity extends BaseActivity {
                 int h = (root != null && root.getHeight() > 0) ? root.getHeight()
                         : getResources().getDisplayMetrics().heightPixels;
                 lp.height = h;
+                cover.setLayoutParams(lp);
             } else {
-                lp.height = Math.round(250 * getResources().getDisplayMetrics().density);
+                // 聚映 0.1.66：竖屏按视频原始比例撑满屏宽
+                cover.setLayoutParams(lp);
+                jyApplyCoverHeight();
             }
-            cover.setLayoutParams(lp);
         }
         if (ll != null) {
             int padBottom = landscape ? 0 : Math.round(20 * getResources().getDisplayMetrics().density);

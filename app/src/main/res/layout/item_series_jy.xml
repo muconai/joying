@@ -10,14 +10,17 @@
         android:orientation="vertical">
 
         <FrameLayout
+            android:id="@+id/jySeriesCoverBox"
             android:layout_width="104dp"
-            android:layout_height="58dp">
+            android:layout_height="58dp"
+            android:background="@drawable/jy_ep_off"
+            android:padding="2dp">
 
             <ImageView
                 android:id="@+id/ivSeriesCover"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:background="@drawable/jy_ep_off"
+                android:background="@color/jy_bg_bottom"
                 android:contentDescription="@null"
                 android:scaleType="centerCrop" />
 

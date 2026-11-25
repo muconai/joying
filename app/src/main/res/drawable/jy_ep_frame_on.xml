@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 聚映 0.1.66：当前播放集封面橙色描边 + 外层淡橙光晕 -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#1FFF6A2B" />
+            <corners android:radius="10dp" />
+            <stroke android:width="1dp" android:color="#33FF6A2B" />
+        </shape>
+    </item>
+    <item android:left="2dp" android:top="2dp" android:right="2dp" android:bottom="2dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#FFF7F2EC" />
+            <corners android:radius="8dp" />
+            <stroke android:width="2dp" android:color="#FFFF6A2B" />
+        </shape>
+    </item>
+</layer-list>
