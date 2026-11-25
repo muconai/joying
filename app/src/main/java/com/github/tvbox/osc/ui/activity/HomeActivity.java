@@ -1092,6 +1092,7 @@ public class HomeActivity extends BaseActivity {
                     currentSelected = cnt - 1;
                     sortFocused = cnt - 1;
                     mViewPager.setCurrentItem(cnt - 1, false);
+                    applyPageChrome(cnt - 1);
                     selectTab(2);
                     changeTop(true);
                 } else {
@@ -1110,6 +1111,9 @@ public class HomeActivity extends BaseActivity {
             if (mViewPager != null && mViewPager.getAdapter() != null) {
                 mViewPager.setCurrentItem(index, false);
             }
+            // 聚映 0.1.62：本来就停在这一页时 setCurrentItem 不会回调 onPageSelected，
+            // 无源场景下分页还被空态藏成 GONE，必须主动刷一次页面显隐，否则第二次点「我的」毫无反应
+            applyPageChrome(index);
             selectTab(2);
             changeTop(true);
         } catch (Throwable th) {
