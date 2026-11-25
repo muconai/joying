@@ -18,6 +18,16 @@ import java.util.ArrayList;
 public class SeriesFlagAdapter extends BaseQuickAdapter<VodInfo.VodSeriesFlag, BaseViewHolder> {
     private boolean jyStyle = false;
 
+    public interface OnFlagClickListener {
+        void onFlagClick(android.view.View v, int position);
+    }
+
+    private OnFlagClickListener mFlagClickListener;
+
+    public void setOnFlagClickListener(OnFlagClickListener l) {
+        mFlagClickListener = l;
+    }
+
     public SeriesFlagAdapter() {
         super(R.layout.item_series_flag, new ArrayList<>());
     }
@@ -40,6 +50,16 @@ public class SeriesFlagAdapter extends BaseQuickAdapter<VodInfo.VodSeriesFlag, B
             tvSeries.setBackgroundResource(item.selected ? R.drawable.jy_chip_on : R.drawable.jy_chip_off);
             tvSeries.setTextColor(item.selected ? 0xFFFF5A2C : 0xFF6B5748);
             tvSeries.setTypeface(null, item.selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        }
+        if (jyStyle && mFlagClickListener != null) {
+            tvSeries.setClickable(true);
+            tvSeries.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    int pos = helper.getAdapterPosition();
+                    if (pos >= 0) mFlagClickListener.onFlagClick(v, pos);
+                }
+            });
         }
         helper.setText(R.id.tvSeriesFlag, item.name);
     }

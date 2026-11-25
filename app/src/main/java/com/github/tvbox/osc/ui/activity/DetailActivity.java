@@ -557,48 +557,35 @@ public class DetailActivity extends BaseActivity {
             }
         });
         mGridViewFlag.setOnItemListener(new TvRecyclerView.OnItemListener() {
-            private void refresh(View itemView, int position) {
-                if (position == -1) {
-                    return;
-                }
-                String newFlag = seriesFlagAdapter.getData().get(position).name;
-                if (vodInfo != null && !vodInfo.playFlag.equals(newFlag)) {
-                    for (int i = 0; i < vodInfo.seriesFlags.size(); i++) {
-                        VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(i);
-                        if (flag.name.equals(vodInfo.playFlag)) {
-                            flag.selected = false;
-                            seriesFlagAdapter.notifyItemChanged(i);
-                            break;
-                        }
-                    }
-                    VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(position);
-                    flag.selected = true;
-
-                    // clean pre flag select status
-                    if (vodInfo.seriesMap.get(vodInfo.playFlag).size() > vodInfo.getplayIndex()) {
-                        vodInfo.seriesMap.get(vodInfo.playFlag).get(vodInfo.playIndex).selected = false;
-                    }
-                    vodInfo.playFlag = newFlag;
-                    seriesFlagAdapter.notifyItemChanged(position);
-                    refreshList();
-                }
-                seriesFlagFocus = itemView;
-            }
-
             @Override
             public void onItemPreSelected(TvRecyclerView parent, View itemView, int position) {
             }
 
             @Override
             public void onItemSelected(TvRecyclerView parent, View itemView, int position) {
-                refresh(itemView, position);
+                if (!jyPhone) switchFlag(itemView, position);
             }
 
             @Override
             public void onItemClick(TvRecyclerView parent, View itemView, int position) {
-                refresh(itemView, position);
+                switchFlag(itemView, position);
             }
         });
+        // 聚映 0.1.64：手机端 TvRecyclerView 的触摸只当滚动处理，不走 OnItemListener.onItemClick，
+        // 线路只能左右滑、点了没反应。这里补上适配器级别的点击，点一下就切线路。
+        if (jyPhone) {
+            seriesFlagAdapter.setOnFlagClickListener((v, position) -> {
+                com.github.tvbox.osc.util.FastClickCheckUtil.check(v);
+                switchFlag(v, position);
+            });
+            seriesFlagAdapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
+                @Override
+                public void onItemClick(BaseQuickAdapter adapter, View view, int position) {
+                    FastClickCheckUtil.check(view);
+                    switchFlag(view, position);
+                }
+            });
+        }
         seriesAdapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
             @Override
             public void onItemClick(BaseQuickAdapter adapter, View view, int position) {
@@ -1032,6 +1019,42 @@ public class DetailActivity extends BaseActivity {
                 }
             }
         });
+    }
+
+    /** 聚映：切换播放线路（原 refresh 内联逻辑抽出来，触摸点击与遥控选中共用） */
+    private void switchFlag(View itemView, int position) {
+        try {
+            if (seriesFlagAdapter == null || position < 0 || position >= seriesFlagAdapter.getData().size()) {
+                return;
+            }
+            String newFlag = seriesFlagAdapter.getData().get(position).name;
+            if (vodInfo == null || vodInfo.seriesMap == null) {
+                return;
+            }
+            if (!vodInfo.playFlag.equals(newFlag)) {
+                for (int i = 0; i < vodInfo.seriesFlags.size(); i++) {
+                    VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(i);
+                    if (flag.name.equals(vodInfo.playFlag)) {
+                        flag.selected = false;
+                        seriesFlagAdapter.notifyItemChanged(i);
+                        break;
+                    }
+                }
+                VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(position);
+                flag.selected = true;
+                // clean pre flag select status
+                java.util.List<VodInfo.VodSeries> old = vodInfo.seriesMap.get(vodInfo.playFlag);
+                if (old != null && old.size() > vodInfo.getplayIndex()) {
+                    old.get(vodInfo.playIndex).selected = false;
+                }
+                vodInfo.playFlag = newFlag;
+                seriesFlagAdapter.notifyItemChanged(position);
+                refreshList();
+            }
+            seriesFlagFocus = itemView;
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
     }
 
     private void updateSortButtonText() {
