@@ -273,11 +273,37 @@ public class DetailActivity extends BaseActivity {
         super.showSuccess();
     }
 
+    /** 聚映 0.1.69：横屏全屏播放时不按手机端浅色状态栏处理，避免锁屏回来顶部出现白条 */
+    @Override
+    protected boolean joyingPhoneUi() {
+        return !jyLandscape;
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
         openBackgroundPlay = false;
         playServerSwitch(false);
+        // 聚映 0.1.69：锁屏解锁/切回前台后重新进沉浸，防止状态栏白条压住播放画面
+        if (jyPhone && jyLandscape) {
+            jyApplyImmersive(true);
+            final View decor = getWindow().getDecorView();
+            decor.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (jyLandscape) jyApplyImmersive(true);
+                }
+            }, 350);
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && jyPhone && jyLandscape) {
+            // 解锁回来拿到焦点时再补一次，避免系统把状态栏又显示出来
+            jyApplyImmersive(true);
+        }
     }
 
     @Override
@@ -2013,6 +2039,11 @@ public class DetailActivity extends BaseActivity {
         try {
             View decor = getWindow().getDecorView();
             if (immersive) {
+                // FLAG_FULLSCREEN 是窗口级标志，锁屏解锁后仍有效，能兜住系统重新显示状态栏的情况
+                getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
+                getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+                getWindow().setStatusBarColor(0x00000000);
+                getWindow().setNavigationBarColor(0x00000000);
                 decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
                         | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                         | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
@@ -2020,7 +2051,9 @@ public class DetailActivity extends BaseActivity {
                         | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
                         | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
             } else {
+                getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
                 decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+                com.github.tvbox.osc.util.JoyingUi.lightStatusBar(this);
             }
         } catch (Throwable th) {
             th.printStackTrace();

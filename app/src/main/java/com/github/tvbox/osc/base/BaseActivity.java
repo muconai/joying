@@ -103,7 +103,7 @@ public abstract class BaseActivity extends AppCompatActivity implements CustomAd
         CutoutUtil.adaptCutoutAboveAndroidP(mContext, true);//设置刘海
         AppManager.getInstance().addActivity(this);
         init();
-        setScreenOn();
+        // 聚映 0.1.69：不再全局常亮，改由 JyScreenKeeper 按真实播放状态控制
     }
 
     @Override
@@ -117,6 +117,14 @@ public abstract class BaseActivity extends AppCompatActivity implements CustomAd
             hideSystemUI(true);
         }
         changeWallpaper(false);
+        com.github.tvbox.osc.util.JyScreenKeeper.sync();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        // 聚映 0.1.69：切后台/离开页面立即放开常亮
+        com.github.tvbox.osc.util.JyScreenKeeper.releaseNow(this);
     }
 
     /** 聚映：是否为手机端普通页面（需要显示状态栏）。播放类页面覆写为 false */

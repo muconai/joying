@@ -67,6 +67,16 @@ public class BaseVideoView<P extends AbstractPlayer> extends FrameLayout
 
     protected int[] mVideoSize = {0, 0};
 
+    /** 聚映 0.1.69：缓冲超时放开屏幕常亮 */
+    private final Runnable jyBufferingTimeout = new Runnable() {
+        @Override
+        public void run() {
+            if (mCurrentPlayState == STATE_BUFFERING) {
+                com.github.tvbox.osc.util.JyScreenKeeper.releaseNow();
+            }
+        }
+    };
+
     protected boolean mIsMute;//是否静音
 
     //--------- data sources ---------//
@@ -335,6 +345,7 @@ public class BaseVideoView<P extends AbstractPlayer> extends FrameLayout
             mAudioFocusHelper.requestFocus();
         }
         mPlayerContainer.setKeepScreenOn(true);
+        com.github.tvbox.osc.util.JyScreenKeeper.onPlaying();
     }
 
     /**
@@ -350,6 +361,7 @@ public class BaseVideoView<P extends AbstractPlayer> extends FrameLayout
                 mAudioFocusHelper.abandonFocus();
             }
             mPlayerContainer.setKeepScreenOn(false);
+            com.github.tvbox.osc.util.JyScreenKeeper.onPaused();
         }
     }
 
@@ -365,6 +377,7 @@ public class BaseVideoView<P extends AbstractPlayer> extends FrameLayout
                 mAudioFocusHelper.requestFocus();
             }
             mPlayerContainer.setKeepScreenOn(true);
+            com.github.tvbox.osc.util.JyScreenKeeper.onPlaying();
         }
     }
 
@@ -399,6 +412,7 @@ public class BaseVideoView<P extends AbstractPlayer> extends FrameLayout
             }
             //关闭屏幕常亮
             mPlayerContainer.setKeepScreenOn(false);
+            com.github.tvbox.osc.util.JyScreenKeeper.stop();
             //保存播放进度
             saveProgress();
             //重置播放进度
@@ -556,13 +570,18 @@ public class BaseVideoView<P extends AbstractPlayer> extends FrameLayout
         switch (what) {
             case AbstractPlayer.MEDIA_INFO_BUFFERING_START:
                 setPlayState(STATE_BUFFERING);
+                // 聚映 0.1.69：缓冲长时间无进展时放开常亮，避免卡在异常画面一直亮屏
+                removeCallbacks(jyBufferingTimeout);
+                postDelayed(jyBufferingTimeout, 30 * 1000L);
                 break;
             case AbstractPlayer.MEDIA_INFO_BUFFERING_END:
                 setPlayState(STATE_BUFFERED);
+                removeCallbacks(jyBufferingTimeout);
                 break;
             case AbstractPlayer.MEDIA_INFO_RENDERING_START: // 视频/音频开始渲染
                 setPlayState(STATE_PLAYING);
                 mPlayerContainer.setKeepScreenOn(true);
+                com.github.tvbox.osc.util.JyScreenKeeper.onPlaying();
                 break;
             case AbstractPlayer.MEDIA_INFO_VIDEO_ROTATION_CHANGED:
                 if (mRenderView != null) mRenderView.setVideoRotation(extra);
@@ -576,6 +595,7 @@ public class BaseVideoView<P extends AbstractPlayer> extends FrameLayout
     @Override
     public void onError(int code, String msg) {
         mPlayerContainer.setKeepScreenOn(false);
+        com.github.tvbox.osc.util.JyScreenKeeper.stop();
         setPlayState(STATE_ERROR);
 
         if (mHandler != null) {
@@ -592,6 +612,7 @@ public class BaseVideoView<P extends AbstractPlayer> extends FrameLayout
     @Override
     public void onCompletion() {
         mPlayerContainer.setKeepScreenOn(false);
+        com.github.tvbox.osc.util.JyScreenKeeper.stop();
         mCurrentPosition = 0;
         if (mProgressManager != null) {
             //播放完成，清除进度

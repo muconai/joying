@@ -29,6 +29,8 @@ import org.json.JSONObject;
 public class PlayService extends Service {
 	static String videoInfo = "TVBox&&第一集";
     private static MyVideoView videoView;
+    /** 聚映 0.1.69：后台播放只需 CPU 唤醒锁，不阻止息屏 */
+    private android.os.PowerManager.WakeLock jyBgWakeLock;
 
     public static void start(MyVideoView controller,String currentVideoInfo) {
         videoInfo = currentVideoInfo;
@@ -58,6 +60,7 @@ public class PlayService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
     	startForeground(NOTIFICATION_ID, buildNotification());
+        acquireBgWakeLock();
         videoView.start();
         return START_NOT_STICKY;
     }
@@ -109,8 +112,29 @@ public class PlayService extends Service {
 
     @Override
     public void onDestroy() {
+        releaseBgWakeLock();
         EventBus.getDefault().unregister(this);
         stopForeground(true);
+    }
+
+    private void acquireBgWakeLock() {
+        try {
+            if (jyBgWakeLock == null) {
+                android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+                jyBgWakeLock = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "joying:bgplay");
+                jyBgWakeLock.setReferenceCounted(false);
+            }
+            if (!jyBgWakeLock.isHeld()) jyBgWakeLock.acquire();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void releaseBgWakeLock() {
+        try {
+            if (jyBgWakeLock != null && jyBgWakeLock.isHeld()) jyBgWakeLock.release();
+        } catch (Throwable ignored) {
+        }
+        jyBgWakeLock = null;
     }
 
     @Nullable

@@ -1221,6 +1221,13 @@ public class PlayActivity extends BaseActivity {
     }
 
     @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        // 聚映 0.1.69：锁屏解锁/切回前台后重新进沉浸，避免状态栏压住播放画面
+        if (hasFocus) hideSystemUI(true);
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         if (mVideoView != null) {
