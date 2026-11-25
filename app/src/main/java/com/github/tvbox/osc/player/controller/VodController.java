@@ -468,7 +468,8 @@ public class VodController extends BaseController {
             @Override
             public void onClick(View v) {
                 isLock = !isLock;
-                mLockView.setImageResource(isLock ? R.drawable.icon_lock : R.drawable.icon_unlock);
+                // 聚映 0.1.72：锁定态用「白锁 + 原尺寸橙点」，未锁态保持原版图标
+                mLockView.setImageResource(isLock ? R.drawable.jy_ic_lock_on : R.drawable.icon_unlock);
                 if (isLock) {
                     Message obtain = Message.obtain();
                     obtain.what = 1003; //隐藏底部菜单

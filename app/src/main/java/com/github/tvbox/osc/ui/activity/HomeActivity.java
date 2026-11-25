@@ -1516,7 +1516,10 @@ public class HomeActivity extends BaseActivity {
             if (swdpJ < 480f) spanCount = 1;
 
             TvRecyclerView tvRecyclerView = dialog.findViewById(R.id.list);
-            tvRecyclerView.setLayoutManager(new V7GridLayoutManager(dialog.getContext(), spanCount));
+            // 聚映 0.1.72：单列时保留 XML 里的线性布局，避免 Grid span=1 把条目宽度算窄
+            if (spanCount > 1) {
+                tvRecyclerView.setLayoutManager(new V7GridLayoutManager(dialog.getContext(), spanCount));
+            }
             // 聚映 0.1.29：去掉按列数定宽（旧公式 3 列算出 920px，超过 900px 屏宽导致弹窗左右溢出、首列被裁），
             // 宽度统一交给 match_parent + 左右 margin，由三列自适应均分
 

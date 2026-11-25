@@ -204,8 +204,8 @@
 
     <ImageView
         android:id="@+id/tv_lock"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
         android:layout_gravity="center|left"
         android:layout_marginStart="12dp"
         android:background="@null"
@@ -395,9 +395,9 @@
         android:layout_gravity="bottom"
         android:background="@android:color/transparent"
         android:orientation="vertical"
-        android:paddingLeft="6dp"
+        android:paddingLeft="4dp"
         android:paddingRight="4dp"
-        android:paddingBottom="10dp">
+        android:paddingBottom="2dp">
 
         <HorizontalScrollView
             android:id="@+id/jyUtilityScroll"
@@ -642,7 +642,7 @@
 
             <LinearLayout
                 android:id="@+id/play_pause"
-                android:layout_width="40dp"
+                android:layout_width="34dp"
                 android:layout_height="56dp"
                 android:gravity="center">
 
@@ -656,7 +656,7 @@
 
             <LinearLayout
                 android:id="@+id/play_next"
-                android:layout_width="40dp"
+                android:layout_width="34dp"
                 android:layout_height="56dp"
                 android:gravity="center">
 

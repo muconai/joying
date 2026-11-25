@@ -2,7 +2,10 @@ package com.github.tvbox.osc.ui.dialog;
 
 import android.content.Context;
 import android.os.Bundle;
+import android.util.DisplayMetrics;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -47,6 +50,19 @@ public class SelectDialog<T> extends BaseDialog {
         // 聚映 0.1.70：右上角关闭
         View close = findViewById(R.id.jySelectClose);
         if (close != null) close.setOnClickListener(v -> dismiss());
+        // 聚映 0.1.72：手机端把弹窗拉到「屏宽 - 48dp」，避免固定宽度的底部按钮溢出被裁
+        if (!com.github.tvbox.osc.util.ScreenUtils.isTv(getContext())) {
+            try {
+                Window w = getWindow();
+                if (w != null) {
+                    DisplayMetrics dm = getContext().getResources().getDisplayMetrics();
+                    int wpx = dm.widthPixels - (int) (48 * dm.density);
+                    w.setLayout(wpx, WindowManager.LayoutParams.WRAP_CONTENT);
+                }
+            } catch (Throwable th) {
+                th.printStackTrace();
+            }
+        }
     }
 
     /** 多选/需要二次确认的场景：底部显示「确认」按钮，点它才应用并关闭 */
