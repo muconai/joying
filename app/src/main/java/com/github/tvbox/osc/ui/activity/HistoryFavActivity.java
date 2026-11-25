@@ -35,7 +35,8 @@ public class HistoryFavActivity extends BaseActivity {
     public static final int TAB_FAV = 1;
     public static final int RESULT_OPEN_ME = 3001;
 
-    private TextView tvTabHistory, tvTabFav, tvSelAction, tvSelCancel;
+    private TextView tvTabHistory, tvTabFav, tvSelAction, tvSelCancel, tvSelHint;
+    private View jySeg;
     private boolean editMode;
     private final List<JyVodGridAdapter.Item> selected = new ArrayList<>();
     private RecyclerView rvVod;
@@ -77,6 +78,8 @@ public class HistoryFavActivity extends BaseActivity {
 
         tvSelAction = findViewById(R.id.tvSelAction);
         tvSelCancel = findViewById(R.id.tvSelCancel);
+        tvSelHint = findViewById(R.id.tvSelHint);
+        jySeg = findViewById(R.id.jySeg);
         if (tvSelAction != null) tvSelAction.setOnClickListener(v -> {
             if (editMode) {
                 deleteSelected();
@@ -144,6 +147,8 @@ public class HistoryFavActivity extends BaseActivity {
         rowAdapter.setEditMode(true);
         adapter.setEditMode(true);
         if (tvSelCancel != null) tvSelCancel.setVisibility(View.VISIBLE);
+        if (tvSelHint != null) tvSelHint.setVisibility(View.VISIBLE);
+        if (jySeg != null) jySeg.setVisibility(View.GONE);
         updateSelText();
     }
 
@@ -153,6 +158,8 @@ public class HistoryFavActivity extends BaseActivity {
         rowAdapter.setEditMode(false);
         adapter.setEditMode(false);
         if (tvSelCancel != null) tvSelCancel.setVisibility(View.GONE);
+        if (tvSelHint != null) tvSelHint.setVisibility(View.GONE);
+        if (jySeg != null) jySeg.setVisibility(View.VISIBLE);
         updateSelText();
     }
 
@@ -176,6 +183,9 @@ public class HistoryFavActivity extends BaseActivity {
 
     private void updateSelText() {
         if (tvSelAction == null) return;
+        if (tvSelHint != null && editMode) {
+            tvSelHint.setText("已选 " + selected.size() + " 项");
+        }
         if (!editMode) {
             tvSelAction.setText("选择");
             tvSelAction.setTextColor(getResources().getColor(R.color.jy_brand));
