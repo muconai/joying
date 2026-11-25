@@ -33,6 +33,9 @@ public interface VodCollectDao {
     @Delete
     int delete(VodCollect record);
 
+    @Query("delete from vodCollect where `sourceKey`=:sourceKey and `vodId`=:vodId")
+    void deleteByKey(String sourceKey, String vodId);
+
     @Query("DELETE FROM vodCollect")
     void deleteAll();
 }

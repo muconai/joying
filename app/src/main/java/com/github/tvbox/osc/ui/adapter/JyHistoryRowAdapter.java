@@ -29,6 +29,12 @@ public class JyHistoryRowAdapter extends RecyclerView.Adapter<JyHistoryRowAdapte
 
     private final List<JyVodGridAdapter.Item> data = new ArrayList<>();
     private OnItemClick listener;
+    private boolean editMode;
+
+    public void setEditMode(boolean on) {
+        editMode = on;
+        notifyDataSetChanged();
+    }
 
     public void setOnItemClick(OnItemClick l) {
         this.listener = l;
@@ -88,6 +94,11 @@ public class JyHistoryRowAdapter extends RecyclerView.Adapter<JyHistoryRowAdapte
             h.ivThumb.setImageResource(R.drawable.img_loading_placeholder);
         }
 
+        h.jyCheck.setVisibility(editMode ? View.VISIBLE : View.GONE);
+        h.jyDimSel.setVisibility(editMode && item.checked ? View.VISIBLE : View.GONE);
+        h.jyCheck.setBackgroundResource(item.checked ? R.drawable.jy_sel_circle_on : R.drawable.jy_sel_circle_off);
+        h.jyCheckIcon.setVisibility(item.checked ? View.VISIBLE : View.GONE);
+
         View.OnClickListener c = v -> {
             if (listener != null) listener.click(item);
         };
@@ -105,6 +116,7 @@ public class JyHistoryRowAdapter extends RecyclerView.Adapter<JyHistoryRowAdapte
         TextView tvName, tvProgress, tvTotal, tvPct, tvTime, tvSrc, tvContinue;
         LinearLayout progBar;
         View progFg, progRest;
+        View jyDimSel, jyCheck, jyCheckIcon;
 
         VH(@NonNull View v) {
             super(v);
@@ -119,6 +131,9 @@ public class JyHistoryRowAdapter extends RecyclerView.Adapter<JyHistoryRowAdapte
             progBar = v.findViewById(R.id.progBar);
             progFg = v.findViewById(R.id.progFg);
             progRest = v.findViewById(R.id.progRest);
+            jyDimSel = v.findViewById(R.id.jyDimSel);
+            jyCheck = v.findViewById(R.id.jyCheck);
+            jyCheckIcon = v.findViewById(R.id.jyCheckIcon);
         }
     }
 }

@@ -85,6 +85,14 @@ public class RoomDataManger {
         }
     }
 
+    public static void deleteVodRecordByKey(String sourceKey, String vodId) {
+        AppDataManager.get().getVodRecordDao().deleteByKey(sourceKey, vodId);
+    }
+
+    public static void deleteVodCollectByKey(String sourceKey, String vodId) {
+        AppDataManager.get().getVodCollectDao().deleteByKey(sourceKey, vodId);
+    }
+
     public static List<VodInfo> getAllVodRecord(int limit) {
         // 历史记录超过60条时, 删除最旧的数据 只保留50条.
         int count = AppDataManager.get().getVodRecordDao().getCount();

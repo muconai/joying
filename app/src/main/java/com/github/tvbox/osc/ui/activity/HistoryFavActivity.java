@@ -18,6 +18,7 @@ import com.github.tvbox.osc.bean.VodInfo;
 import com.github.tvbox.osc.cache.RoomDataManger;
 import com.github.tvbox.osc.cache.VodCollect;
 import com.github.tvbox.osc.ui.adapter.JyHistoryRowAdapter;
+import com.github.tvbox.osc.ui.dialog.JyConfirmDialog;
 import com.github.tvbox.osc.ui.adapter.JyVodGridAdapter;
 import com.github.tvbox.osc.ui.widget.JyGridSpaceDecoration;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
@@ -34,7 +35,9 @@ public class HistoryFavActivity extends BaseActivity {
     public static final int TAB_FAV = 1;
     public static final int RESULT_OPEN_ME = 3001;
 
-    private TextView tvTabHistory, tvTabFav;
+    private TextView tvTabHistory, tvTabFav, tvSelAction, tvSelCancel;
+    private boolean editMode;
+    private final List<JyVodGridAdapter.Item> selected = new ArrayList<>();
     private RecyclerView rvVod;
     private JyVodGridAdapter adapter;
     private JyHistoryRowAdapter rowAdapter;
@@ -58,7 +61,12 @@ public class HistoryFavActivity extends BaseActivity {
         rvVod.setClipToPadding(false);
         gridSpace = new JyGridSpaceDecoration(3, dp(7), dp(9));
         JyVodGridAdapter.OnItemClick click = item -> {
-            if (item == null || TextUtils.isEmpty(item.id)) return;
+            if (item == null) return;
+            if (editMode) {
+                toggleSelect(item);
+                return;
+            }
+            if (TextUtils.isEmpty(item.id)) return;
             Bundle bundle = new Bundle();
             bundle.putString("id", item.id);
             bundle.putString("sourceKey", item.sourceKey);
@@ -67,8 +75,25 @@ public class HistoryFavActivity extends BaseActivity {
         adapter.setOnItemClick(click);
         rowAdapter.setOnItemClick(click::click);
 
+        tvSelAction = findViewById(R.id.tvSelAction);
+        tvSelCancel = findViewById(R.id.tvSelCancel);
+        if (tvSelAction != null) tvSelAction.setOnClickListener(v -> {
+            if (editMode) {
+                deleteSelected();
+            } else {
+                enterEdit();
+            }
+        });
+        if (tvSelCancel != null) tvSelCancel.setOnClickListener(v -> exitEdit());
+
         View back = findViewById(R.id.llFavBack);
-        if (back != null) back.setOnClickListener(v -> finish());
+        if (back != null) back.setOnClickListener(v -> {
+            if (editMode) {
+                exitEdit();
+            } else {
+                finish();
+            }
+        });
         if (tvTabHistory != null) tvTabHistory.setOnClickListener(v -> switchTab(TAB_HISTORY));
         if (tvTabFav != null) tvTabFav.setOnClickListener(v -> switchTab(TAB_FAV));
 
@@ -96,6 +121,7 @@ public class HistoryFavActivity extends BaseActivity {
     }
 
     private void switchTab(int which) {
+        if (editMode) exitEdit();
         tab = which;
         if (tvTabHistory != null) {
             tvTabHistory.setBackgroundResource(which == TAB_HISTORY ? R.drawable.jy_seg_item : 0);
@@ -110,6 +136,74 @@ public class HistoryFavActivity extends BaseActivity {
             tvTabFav.invalidate();
         }
         loadData();
+    }
+
+    private void enterEdit() {
+        editMode = true;
+        selected.clear();
+        rowAdapter.setEditMode(true);
+        adapter.setEditMode(true);
+        if (tvSelCancel != null) tvSelCancel.setVisibility(View.VISIBLE);
+        updateSelText();
+    }
+
+    private void exitEdit() {
+        editMode = false;
+        selected.clear();
+        rowAdapter.setEditMode(false);
+        adapter.setEditMode(false);
+        if (tvSelCancel != null) tvSelCancel.setVisibility(View.GONE);
+        updateSelText();
+    }
+
+    private void toggleSelect(JyVodGridAdapter.Item item) {
+        if (item.checked) {
+            item.checked = false;
+            for (int i = 0; i < selected.size(); i++) {
+                if (selected.get(i).key().equals(item.key())) {
+                    selected.remove(i);
+                    break;
+                }
+            }
+        } else {
+            item.checked = true;
+            selected.add(item);
+        }
+        rowAdapter.notifyDataSetChanged();
+        adapter.notifyDataSetChanged();
+        updateSelText();
+    }
+
+    private void updateSelText() {
+        if (tvSelAction == null) return;
+        if (!editMode) {
+            tvSelAction.setText("选择");
+            tvSelAction.setTextColor(getResources().getColor(R.color.jy_brand));
+            tvSelAction.setAlpha(1f);
+        } else {
+            int n = selected.size();
+            tvSelAction.setText(n > 0 ? ("删除(" + n + ")") : "删除");
+            tvSelAction.setTextColor(0xFFD93A2B);
+            tvSelAction.setAlpha(n > 0 ? 1f : 0.4f);
+        }
+    }
+
+    private void deleteSelected() {
+        if (selected.isEmpty()) return;
+        final int n = selected.size();
+        String tip = tab == TAB_HISTORY ? "删除后这条观看记录会消失，可重新播放再生成。" : "删除后需要重新收藏才能恢复。";
+        new JyConfirmDialog(this, (tab == TAB_HISTORY ? "删除 " : "取消收藏 ") + n + " 项", tip, "删除", () -> {
+            List<JyVodGridAdapter.Item> copy = new ArrayList<>(selected);
+            for (JyVodGridAdapter.Item item : copy) {
+                if (tab == TAB_HISTORY) {
+                    RoomDataManger.deleteVodRecordByKey(item.sourceKey, item.id);
+                } else {
+                    RoomDataManger.deleteVodCollectByKey(item.sourceKey, item.id);
+                }
+            }
+            exitEdit();
+            loadData();
+        }).show();
     }
 
     private void loadData() {

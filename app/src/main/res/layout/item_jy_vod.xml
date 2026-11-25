@@ -23,6 +23,33 @@
             android:background="#E7D8C9"
             android:contentDescription="封面"
             android:scaleType="centerCrop" />
+
+        <View
+            android:id="@+id/jyDimSel"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#66000000"
+            android:visibility="gone" />
+
+        <FrameLayout
+            android:id="@+id/jyCheck"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="6dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/jy_sel_circle_off"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/jyCheckIcon"
+                android:layout_width="13dp"
+                android:layout_height="13dp"
+                android:layout_gravity="center"
+                android:src="@drawable/jy_ic_check"
+                android:tint="#FFFFFF"
+                android:visibility="gone" />
+        </FrameLayout>
     </FrameLayout>
 
     <TextView

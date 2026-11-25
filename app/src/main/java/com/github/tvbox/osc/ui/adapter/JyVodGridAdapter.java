@@ -34,6 +34,11 @@ public class JyVodGridAdapter extends RecyclerView.Adapter<JyVodGridAdapter.VH> 
         public int cur;
         public String time;
         public String srcName;
+        public boolean checked;
+
+        public String key() {
+            return (sourceKey == null ? "" : sourceKey) + "|" + (id == null ? "" : id);
+        }
     }
 
     public interface OnItemClick {
@@ -42,6 +47,16 @@ public class JyVodGridAdapter extends RecyclerView.Adapter<JyVodGridAdapter.VH> 
 
     private final List<Item> data = new ArrayList<>();
     private OnItemClick listener;
+    private boolean editMode;
+
+    public void setEditMode(boolean on) {
+        editMode = on;
+        notifyDataSetChanged();
+    }
+
+    public boolean isEditMode() {
+        return editMode;
+    }
 
     public void setOnItemClick(OnItemClick l) {
         this.listener = l;
@@ -74,6 +89,11 @@ public class JyVodGridAdapter extends RecyclerView.Adapter<JyVodGridAdapter.VH> 
         } else {
             holder.ivThumb.setImageResource(R.drawable.jy_avatar_default);
         }
+        holder.jyCheck.setVisibility(editMode ? View.VISIBLE : View.GONE);
+        holder.jyDimSel.setVisibility(editMode && item.checked ? View.VISIBLE : View.GONE);
+        holder.jyCheck.setBackgroundResource(item.checked ? R.drawable.jy_sel_circle_on : R.drawable.jy_sel_circle_off);
+        holder.jyCheckIcon.setVisibility(item.checked ? View.VISIBLE : View.GONE);
+
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) listener.click(item);
         });
@@ -87,12 +107,16 @@ public class JyVodGridAdapter extends RecyclerView.Adapter<JyVodGridAdapter.VH> 
     static class VH extends RecyclerView.ViewHolder {
         ImageView ivThumb;
         TextView tvName, tvNote;
+        View jyDimSel, jyCheck, jyCheckIcon;
 
         VH(@NonNull View itemView) {
             super(itemView);
             ivThumb = itemView.findViewById(R.id.ivThumb);
             tvName = itemView.findViewById(R.id.tvName);
             tvNote = itemView.findViewById(R.id.tvNote);
+            jyDimSel = itemView.findViewById(R.id.jyDimSel);
+            jyCheck = itemView.findViewById(R.id.jyCheck);
+            jyCheckIcon = itemView.findViewById(R.id.jyCheckIcon);
         }
     }
 }

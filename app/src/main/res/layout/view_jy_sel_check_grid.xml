@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/jyCheck"
+    android:layout_width="24dp"
+    android:layout_height="24dp"
+    android:layout_gravity="top|end"
+    android:layout_marginTop="6dp"
+    android:layout_marginEnd="6dp"
+    android:background="@drawable/jy_sel_circle_off"
+    android:visibility="gone">
+
+    <ImageView
+        android:id="@+id/jyCheckIcon"
+        android:layout_width="13dp"
+        android:layout_height="13dp"
+        android:layout_gravity="center"
+        android:src="@drawable/jy_ic_check"
+        android:tint="#FFFFFF"
+        android:visibility="gone" />
+</FrameLayout>

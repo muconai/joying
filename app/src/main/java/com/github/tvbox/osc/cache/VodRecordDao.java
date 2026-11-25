@@ -27,6 +27,9 @@ public interface VodRecordDao {
     @Delete
     int delete(VodRecord record);
 
+    @Query("delete from vodRecord where `sourceKey`=:sourceKey and `vodId`=:vodId")
+    void deleteByKey(String sourceKey, String vodId);
+
     @Query("select count(*) from vodRecord")
     int getCount();
 
