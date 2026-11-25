@@ -300,15 +300,10 @@
                     android:src="@drawable/jy_ic_arrow" />
             </LinearLayout>
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginLeft="14dp"
-                android:background="@color/jy_divider" />
-
             <LinearLayout
                 android:id="@+id/llPush"
-                style="@style/JySettingRow">
+                style="@style/JySettingRow"
+                android:visibility="gone">
 
                 <TextView
                     android:layout_width="0dp"
