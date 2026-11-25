@@ -56,6 +56,11 @@ import java.util.Stack;
 public class GridFragment extends BaseLazyFragment {
     private MovieSort.SortData sortData = null;
     private TvRecyclerView mGridView;
+
+    /** 聚映：供首页在滑动/点击时收起二级筛选面板 */
+    public TvRecyclerView getJyGridView() {
+        return mGridView;
+    }
     private SourceViewModel sourceViewModel;
     private GridFilterDialog gridFilterDialog;
     private GridAdapter gridAdapter;

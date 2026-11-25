@@ -103,6 +103,9 @@ public class HomeActivity extends BaseActivity {
     private View jySearchBox;
     private LinearLayout jyFilterPanel;
     private int jyFilterPanelTag = -1;
+    private TvRecyclerView jyAutoHideGrid;
+    private android.view.View.OnTouchListener jyAutoHideTouch;
+    private androidx.recyclerview.widget.RecyclerView.OnScrollListener jyAutoHideScroll;
     private android.widget.LinearLayout tabHome, tabSearch, tabMe;
     private BroadcastReceiver avatarReceiver;
     private TextView tvName;
@@ -936,13 +939,53 @@ public class HomeActivity extends BaseActivity {
             }
             jyFilterPanel.setVisibility(View.VISIBLE);
             jyFilterPanelTag = position;
+            jyBindAutoHide(f);
         } catch (Throwable th) {
             th.printStackTrace();
         }
     }
 
+    /** 聚映：列表上滑或点击空白（列表区域）时自动收起二级筛选面板 */
+    private void jyBindAutoHide(BaseLazyFragment fragment) {
+        jyUnbindAutoHide();
+        if (!(fragment instanceof GridFragment)) return;
+        final TvRecyclerView gv = ((GridFragment) fragment).getJyGridView();
+        if (gv == null) return;
+        jyAutoHideGrid = gv;
+        jyAutoHideTouch = (v, event) -> {
+            if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                hideFilterPanel();
+            }
+            return false;
+        };
+        jyAutoHideScroll = new androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(androidx.recyclerview.widget.RecyclerView rv, int dx, int dy) {
+                if (dx != 0 || dy != 0) {
+                    rv.post(HomeActivity.this::hideFilterPanel);
+                }
+            }
+        };
+        gv.setOnTouchListener(jyAutoHideTouch);
+        gv.addOnScrollListener(jyAutoHideScroll);
+    }
+
+    private void jyUnbindAutoHide() {
+        try {
+            if (jyAutoHideGrid != null) {
+                if (jyAutoHideTouch != null) jyAutoHideGrid.setOnTouchListener(null);
+                if (jyAutoHideScroll != null) jyAutoHideGrid.removeOnScrollListener(jyAutoHideScroll);
+            }
+        } catch (Throwable ignored) {
+        }
+        jyAutoHideGrid = null;
+        jyAutoHideTouch = null;
+        jyAutoHideScroll = null;
+    }
+
     private void hideFilterPanel() {
         try {
+            jyUnbindAutoHide();
             if (jyFilterPanel == null) return;
             if (jyFilterPanel.getVisibility() != View.GONE) {
                 jyFilterPanel.setVisibility(View.GONE);
