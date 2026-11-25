@@ -25,52 +25,77 @@
             android:id="@+id/title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:paddingBottom="12dp"
-            android:shadowDx="0"
-            android:shadowDy="0"
-            android:shadowRadius="5"
-            android:singleLine="true"
-            android:text="11111111"
             android:textColor="@color/jy_text"
-            android:textSize="15sp"
+            android:textSize="17sp"
             android:textStyle="bold"
+            app:layout_constraintBottom_toBottomOf="@id/jySelectClose"
             app:layout_constraintLeft_toLeftOf="parent"
+            app:layout_constraintTop_toTopOf="@id/jySelectClose"
+            tools:text="请选择数据源" />
+
+        <ImageView
+            android:id="@+id/jySelectClose"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="@drawable/jy_ic_round_btn"
+            android:padding="8dp"
+            android:src="@drawable/jy_ic_close"
+            android:contentDescription="@null"
+            android:tint="@color/jy_text_sub"
             app:layout_constraintRight_toRightOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:text="Select Options" />
+            app:layout_constraintTop_toTopOf="parent" />
 
         <com.owen.tvrecyclerview.widget.TvRecyclerView
             android:id="@+id/list"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
             android:orientation="vertical"
             app:layout_constrainedHeight="true"
             app:layout_constraintHeight_max="380dp"
             app:layout_constraintLeft_toLeftOf="parent"
             app:layout_constraintRight_toRightOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/title"
+            app:layout_constraintTop_toBottomOf="@id/jySelectClose"
             app:tv_horizontalSpacingWithMargins="@dimen/vs_10"
             app:tv_layoutManager="V7LinearLayoutManager"
             app:tv_selectedItemIsCentered="true"
             app:tv_verticalSpacingWithMargins="@dimen/vs_10" />
 
-        <TextView
-            android:id="@+id/tvConfirm"
-            android:layout_width="0dp"
-            android:layout_height="46dp"
+        <LinearLayout
+            android:id="@+id/jySelectFooter"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
             android:layout_marginTop="14dp"
-            android:background="@drawable/jy_btn_brand"
-            android:gravity="center"
-            android:text="确认"
-            android:textColor="@color/jy_white"
-            android:textSize="15sp"
-            android:textStyle="bold"
+            android:orientation="horizontal"
             android:visibility="gone"
             app:layout_constraintLeft_toLeftOf="parent"
             app:layout_constraintRight_toRightOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/list" />
+            app:layout_constraintTop_toBottomOf="@id/list">
+
+            <TextView
+                android:id="@+id/tvCancel"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginRight="10dp"
+                android:layout_weight="1"
+                android:background="@drawable/jy_dialog_btn"
+                android:gravity="center"
+                android:text="取消"
+                android:textColor="@color/jy_chip_text"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/tvConfirm"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1.7"
+                android:background="@drawable/jy_btn_brand"
+                android:gravity="center"
+                android:text="确认"
+                android:textColor="@color/jy_white"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
-
 </FrameLayout>

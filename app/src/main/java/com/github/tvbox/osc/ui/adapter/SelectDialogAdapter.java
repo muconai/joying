@@ -133,12 +133,16 @@ public class SelectDialogAdapter<T> extends ListAdapter<T, SelectDialogAdapter.S
         return sb;
     }
 
-    /** 聚映：刷新选中视觉（橙框浅橙底 + 右上角对勾 + 名称加粗） */
+    /** 聚映 0.1.70：刷新选中视觉（橙框浅橙底 + 左侧实心勾 + 名称加粗）；隐藏勾选时文字顶格 */
     private void bindSelected(View itemView, boolean isSel) {
         itemView.setSelected(isSel);
         ImageView ivCheck = itemView.findViewById(R.id.ivCheck);
         if (ivCheck != null) {
-            ivCheck.setVisibility((isSel && !muteCheck) ? View.VISIBLE : View.GONE);
+            boolean show = !muteCheck;
+            ivCheck.setVisibility(show ? View.VISIBLE : View.GONE);
+            if (show) {
+                ivCheck.setImageResource(isSel ? R.drawable.jy_pick_box_on : R.drawable.jy_pick_box_off);
+            }
         }
         TextView tvName = itemView.findViewById(R.id.tvName);
         if (tvName != null) {

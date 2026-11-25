@@ -2,12 +2,13 @@ package com.github.tvbox.osc.ui.dialog;
 
 import android.content.Context;
 import android.os.Bundle;
-import android.view.ViewTreeObserver;
+import android.view.View;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.DiffUtil;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.ui.adapter.SelectDialogAdapter;
@@ -43,13 +44,24 @@ public class SelectDialog<T> extends BaseDialog {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // 聚映 0.1.70：右上角关闭
+        View close = findViewById(R.id.jySelectClose);
+        if (close != null) close.setOnClickListener(v -> dismiss());
     }
 
     /** 多选/需要二次确认的场景：底部显示「确认」按钮，点它才应用并关闭 */
     public void setConfirmMode(final OnConfirmListener listener) {
         android.widget.TextView btn = findViewById(R.id.tvConfirm);
         if (btn == null) return;
-        btn.setVisibility(android.view.View.VISIBLE);
+        android.view.View footer = findViewById(R.id.jySelectFooter);
+        if (footer != null) footer.setVisibility(android.view.View.VISIBLE);
+        android.view.View cancel = findViewById(R.id.tvCancel);
+        if (cancel != null) cancel.setOnClickListener(new android.view.View.OnClickListener() {
+            @Override
+            public void onClick(android.view.View v) {
+                dismiss();
+            }
+        });
         btn.setOnClickListener(new android.view.View.OnClickListener() {
             @Override
             public void onClick(android.view.View v) {
@@ -77,17 +89,32 @@ public class SelectDialog<T> extends BaseDialog {
         }
         tvRecyclerView.setAdapter(adapter);
         tvRecyclerView.setSelectedPosition(select);
-        if (select<10){
-            tvRecyclerView.setSelection(select);
-        }
         TvRecyclerView finalTvRecyclerView = tvRecyclerView;
+        // 聚映 0.1.70：已选中项自动滚到可视区并尽量居中（两列时按行滚）
         tvRecyclerView.post(new Runnable() {
             @Override
-            public void run() {//不清楚会不会存在什么问题
-                if (selectIdx >= 10) {
-                    finalTvRecyclerView.smoothScrollToPosition(selectIdx);
-                    finalTvRecyclerView.setSelectionWithSmooth(selectIdx);
+            public void run() {
+                try {
+                    finalTvRecyclerView.scrollToPosition(selectIdx);
+                } catch (Throwable th) {
+                    th.printStackTrace();
                 }
+                finalTvRecyclerView.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            RecyclerView.LayoutManager lm = finalTvRecyclerView.getLayoutManager();
+                            if (lm == null) return;
+                            View child = lm.findViewByPosition(selectIdx);
+                            if (child == null || child.getHeight() <= 0) return;
+                            int dy = (finalTvRecyclerView.getHeight() - child.getHeight()) / 2 - child.getTop();
+                            if (dy != 0) finalTvRecyclerView.smoothScrollBy(0, dy);
+                            finalTvRecyclerView.setSelectedPosition(selectIdx);
+                        } catch (Throwable th) {
+                            th.printStackTrace();
+                        }
+                    }
+                });
             }
         });
     }
