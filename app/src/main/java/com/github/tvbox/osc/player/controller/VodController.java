@@ -215,6 +215,8 @@ public class VodController extends BaseController {
                         mDanmuSetting.setVisibility(GONE);
                         mBack.setVisibility(GONE);
                         mLockView.setVisibility(GONE);
+                        // 聚映 0.1.73：「更多」抽屉随控件一起收回，避免控件隐藏后抽屉还挂在画面上
+                        if (jyUtilityRow != null) jyUtilityRow.setVisibility(GONE);
                         break;
                     }
                     case 1004: { // 设置速度
@@ -264,6 +266,7 @@ public class VodController extends BaseController {
     //center LOCK button    
     private boolean isLock = false;
     ImageView mLockView;
+    View jyUtilityRow;
     LockRunnable lockRunnable = new LockRunnable();
 
     // screen_display
@@ -428,6 +431,7 @@ public class VodController extends BaseController {
 
         // 聚映 0.1.31：手机版底部多排按钮收进「更多」抽屉
         final View jyUtilityScroll = findViewById(R.id.jyUtilityScroll);
+        jyUtilityRow = jyUtilityScroll;
         View jyMoreBtn = findViewById(R.id.jyMoreBtn);
         if (jyMoreBtn != null && jyUtilityScroll != null) {
             if (ScreenUtils.isTv(getContext())) {
@@ -996,6 +1000,7 @@ public class VodController extends BaseController {
                     mBottomRoot.setVisibility(GONE);
                     mBack.setVisibility(GONE);
                     mLockView.setVisibility(GONE);
+                    if (jyUtilityRow != null) jyUtilityRow.setVisibility(GONE);
                     mProgressTop.setVisibility(GONE);
                     mDanmuSetting.setVisibility(GONE);
                     mHandler.removeCallbacks(mHideBottomRunnable);
@@ -1144,6 +1149,15 @@ public class VodController extends BaseController {
     public void setPortraitUi(boolean portrait) {
         View g = findViewById(R.id.jyTimeGroup);
         if (g != null) g.setVisibility(portrait ? GONE : VISIBLE);
+        // 聚映 0.1.73：横屏时前置摄像头孔位落在屏幕左侧居中，锁右移避开；竖屏保持原 12dp
+        if (mLockView != null) {
+            ViewGroup.LayoutParams lp = mLockView.getLayoutParams();
+            if (lp instanceof ViewGroup.MarginLayoutParams) {
+                ((ViewGroup.MarginLayoutParams) lp).setMarginStart(
+                        xyz.doikki.videoplayer.util.PlayerUtils.dp2px(getContext(), portrait ? 12 : 56));
+                mLockView.setLayoutParams(lp);
+            }
+        }
     }
 
     /** 聚映 0.1.71：有下一集才显示「下一集」按钮 */
