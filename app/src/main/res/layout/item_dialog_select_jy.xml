@@ -9,18 +9,10 @@
     android:focusable="true"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingLeft="12dp"
-    android:paddingRight="10dp">
+    android:paddingLeft="14dp"
+    android:paddingRight="12dp">
 
-    <!-- 聚映 0.1.70：对勾挪到左侧，单行显示；名称过长尾部省略 -->
-    <ImageView
-        android:id="@+id/ivCheck"
-        android:layout_width="18dp"
-        android:layout_height="18dp"
-        android:layout_marginRight="8dp"
-        android:contentDescription="@null"
-        android:src="@drawable/jy_pick_box_off" />
-
+    <!-- 聚映 0.1.71：单列列表行，名称占满整行，右侧只在选中时出现小勾 -->
     <TextView
         android:id="@+id/tvName"
         android:layout_width="0dp"
@@ -33,5 +25,15 @@
         android:textColor="@color/jy_text"
         android:textSize="14sp"
         tools:text="【免费分享】" />
+
+    <ImageView
+        android:id="@+id/ivCheck"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:layout_marginLeft="8dp"
+        android:contentDescription="@null"
+        android:src="@drawable/jy_pick_box_on"
+        android:visibility="gone"
+        tools:visibility="visible" />
 
 </LinearLayout>

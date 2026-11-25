@@ -1593,6 +1593,8 @@ public class DetailActivity extends BaseActivity {
             jyApplyCoverHeight();
             jyWatchVideoRatio();
         }
+        // 聚映 0.1.71：横竖屏切换后刷新控制条（竖屏不显示时间）
+        if (playFragment != null) playFragment.applyOrientationUi();
     }
 
     public void onBackPressed() {

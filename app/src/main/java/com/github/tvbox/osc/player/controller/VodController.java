@@ -423,6 +423,9 @@ public class VodController extends BaseController {
         mLandscapePortraitBtn = findViewById(R.id.landscape_portrait);
         mLvPortraitBtn = findViewById(R.id.lv_portrait);
 
+        // 聚映 0.1.71：竖屏隐藏时间、控制条透明；下一集无则隐藏
+        setPortraitUi(getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT);
+
         // 聚映 0.1.31：手机版底部多排按钮收进「更多」抽屉
         final View jyUtilityScroll = findViewById(R.id.jyUtilityScroll);
         View jyMoreBtn = findViewById(R.id.jyMoreBtn);
@@ -1134,6 +1137,17 @@ public class VodController extends BaseController {
         } catch (JSONException e) {
             e.printStackTrace();
         }
+    }
+
+    /** 聚映 0.1.71：竖屏控制条不显示时间（横屏保留） */
+    public void setPortraitUi(boolean portrait) {
+        View g = findViewById(R.id.jyTimeGroup);
+        if (g != null) g.setVisibility(portrait ? GONE : VISIBLE);
+    }
+
+    /** 聚映 0.1.71：有下一集才显示「下一集」按钮 */
+    public void setNextVisible(boolean hasNext) {
+        if (mNextBtn != null) mNextBtn.setVisibility(hasNext ? VISIBLE : GONE);
     }
 
     public void setTitle(String playTitleInfo) {

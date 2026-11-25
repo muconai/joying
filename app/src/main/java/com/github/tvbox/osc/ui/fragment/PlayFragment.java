@@ -1295,8 +1295,35 @@ public class PlayFragment extends BaseLazyFragment {
             mController.setTitle("");
         }
     }
+    /** 聚映 0.1.71：刷新「下一集」按钮显隐（最后一集时隐藏） */
+    public void refreshNextBtnVisible() {
+        try {
+            boolean hasNext = false;
+            if (mVodInfo != null && mVodInfo.seriesMap.get(mVodInfo.playFlag) != null) {
+                hasNext = mVodInfo.getplayIndex() + 1 < mVodInfo.seriesMap.get(mVodInfo.playFlag).size();
+            }
+            if (mController != null) mController.setNextVisible(hasNext);
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    /** 聚映 0.1.71：按当前横竖屏刷新控制条（竖屏不显示时间） */
+    public void applyOrientationUi() {
+        try {
+            if (mController != null) {
+                mController.setPortraitUi(getResources().getConfiguration().orientation
+                        == android.content.res.Configuration.ORIENTATION_PORTRAIT);
+            }
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
     public void play(boolean reset) {
     	if (mVodInfo == null) return;
+        refreshNextBtnVisible();
+        applyOrientationUi();
         VodInfo.VodSeries vs = mVodInfo.seriesMap.get(mVodInfo.playFlag).get(mVodInfo.getplayIndex());
         EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_REFRESH, mVodInfo.getplayIndex()));
         EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_REFRESH_NOTIFY, mVodInfo.name + "&&" + vs.name));

@@ -66,6 +66,7 @@
             android:layout_width="match_parent"
             android:layout_height="44dp"
             android:layout_marginTop="14dp"
+            android:gravity="right"
             android:orientation="horizontal"
             android:visibility="gone"
             app:layout_constraintLeft_toLeftOf="parent"
@@ -74,10 +75,9 @@
 
             <TextView
                 android:id="@+id/tvCancel"
-                android:layout_width="0dp"
+                android:layout_width="104dp"
                 android:layout_height="match_parent"
                 android:layout_marginRight="10dp"
-                android:layout_weight="1"
                 android:background="@drawable/jy_dialog_btn"
                 android:gravity="center"
                 android:text="取消"
@@ -86,9 +86,8 @@
 
             <TextView
                 android:id="@+id/tvConfirm"
-                android:layout_width="0dp"
+                android:layout_width="148dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1.7"
                 android:background="@drawable/jy_btn_brand"
                 android:gravity="center"
                 android:text="确认"

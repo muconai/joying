@@ -138,11 +138,8 @@ public class SelectDialogAdapter<T> extends ListAdapter<T, SelectDialogAdapter.S
         itemView.setSelected(isSel);
         ImageView ivCheck = itemView.findViewById(R.id.ivCheck);
         if (ivCheck != null) {
-            boolean show = !muteCheck;
-            ivCheck.setVisibility(show ? View.VISIBLE : View.GONE);
-            if (show) {
-                ivCheck.setImageResource(isSel ? R.drawable.jy_pick_box_on : R.drawable.jy_pick_box_off);
-            }
+            // 聚映 0.1.71：小勾只在选中项右侧出现，未选中不占位
+            ivCheck.setVisibility((isSel && !muteCheck) ? View.VISIBLE : View.GONE);
         }
         TextView tvName = itemView.findViewById(R.id.tvName);
         if (tvName != null) {

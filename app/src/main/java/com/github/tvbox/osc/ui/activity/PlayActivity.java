@@ -1221,6 +1221,15 @@ public class PlayActivity extends BaseActivity {
     }
 
     @Override
+    public void onConfigurationChanged(@androidx.annotation.NonNull android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // 聚映 0.1.71：横竖屏切换后刷新控制条（竖屏不显示时间）
+        if (mController != null) {
+            mController.setPortraitUi(newConfig.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT);
+        }
+    }
+
+    @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         // 聚映 0.1.69：锁屏解锁/切回前台后重新进沉浸，避免状态栏压住播放画面

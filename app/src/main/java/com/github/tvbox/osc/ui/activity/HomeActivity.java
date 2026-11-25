@@ -1511,9 +1511,9 @@ public class HomeActivity extends BaseActivity {
             int spanCount = (int) Math.floor(sites.size() / 10);
             if (spanCount <= 1) spanCount = 1;
             if (spanCount >= 3) spanCount = 3;
-            // 聚映 0.1.70：手机竖屏固定两列，三列会把源名挤成两行
+            // 聚映 0.1.71：手机竖屏改单列列表行（两列时源名被 emoji 挤成「【免…」）
             float swdpJ = getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density;
-            if (swdpJ < 480f) spanCount = 2;
+            if (swdpJ < 480f) spanCount = 1;
 
             TvRecyclerView tvRecyclerView = dialog.findViewById(R.id.list);
             tvRecyclerView.setLayoutManager(new V7GridLayoutManager(dialog.getContext(), spanCount));
