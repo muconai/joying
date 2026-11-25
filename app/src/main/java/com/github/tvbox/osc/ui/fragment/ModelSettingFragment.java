@@ -212,6 +212,17 @@ public class ModelSettingFragment extends BaseLazyFragment {
                 mActivity.startActivity(new android.content.Intent(mActivity, com.github.tvbox.osc.ui.activity.SubSourceActivity.class));
             }
         });
+        // 聚映 0.1.57：运行日志入口从「我的」挪到设置页最下面
+        View runLog = findViewById(R.id.llRunLog);
+        if (runLog != null) {
+            runLog.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    FastClickCheckUtil.check(v);
+                    mActivity.startActivity(new android.content.Intent(mActivity, com.github.tvbox.osc.ui.activity.JoyingLogActivity.class));
+                }
+            });
+        }
         findViewById(R.id.llApiHistory).setVisibility(View.GONE);
         findViewById(R.id.llApiHistory).setOnClickListener(new View.OnClickListener() {
             @Override

@@ -811,6 +811,52 @@
             </LinearLayout>
         </LinearLayout>
 
+        <!-- 其他 -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="6dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="6dp"
+            android:text="其他"
+            android:textColor="@color/jy_text_sub"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/jy_card_bg"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/llRunLog"
+                style="@style/JySettingRow"
+                android:layout_height="52dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="运行日志"
+                    android:textColor="@color/jy_text"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:text="查看"
+                    android:textColor="@color/jy_text_sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/jy_ic_arrow" />
+            </LinearLayout>
+        </LinearLayout>
+
         <!-- 调试（连按 0000 显示） -->
         <LinearLayout
             android:id="@+id/llDebug"

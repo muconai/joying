@@ -160,31 +160,7 @@
                 android:textSize="11sp" />
         </LinearLayout>
 
-        <LinearLayout
-            android:id="@+id/favTabSearch"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:src="@drawable/hm_search"
-                android:tint="@color/jy_tab_tint" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="搜索"
-                android:textColor="@color/jy_tab_text"
-                android:textSize="11sp" />
-        </LinearLayout>
-
-        <LinearLayout
+                <LinearLayout
             android:id="@+id/favTabMe"
             android:layout_width="0dp"
             android:layout_height="match_parent"

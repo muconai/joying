@@ -102,11 +102,6 @@ public class HistoryFavActivity extends BaseActivity {
 
         View home = findViewById(R.id.favTabHome);
         if (home != null) home.setOnClickListener(v -> finish());
-        View search = findViewById(R.id.favTabSearch);
-        if (search != null) search.setOnClickListener(v -> {
-            FastClickCheckUtil.check(v);
-            jumpActivity(SearchActivity.class);
-        });
         View me = findViewById(R.id.favTabMe);
         if (me != null) me.setOnClickListener(v -> {
             FastClickCheckUtil.check(v);

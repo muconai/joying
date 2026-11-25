@@ -106,7 +106,7 @@ public class HomeActivity extends BaseActivity {
     private TvRecyclerView jyAutoHideGrid;
     private android.view.View.OnTouchListener jyAutoHideTouch;
     private androidx.recyclerview.widget.RecyclerView.OnScrollListener jyAutoHideScroll;
-    private android.widget.LinearLayout tabHome, tabSearch, tabMe;
+    private android.widget.LinearLayout tabHome, tabMe;
     private BroadcastReceiver avatarReceiver;
     private TextView tvName;
     private ImageView tvWifi;
@@ -203,7 +203,6 @@ public class HomeActivity extends BaseActivity {
         this.ivHomeAvatar = findViewById(R.id.ivHomeAvatar);
         this.jySearchBox = findViewById(R.id.searchBox);
         this.tabHome = findViewById(R.id.tabHome);
-        this.tabSearch = findViewById(R.id.tabSearch);
         this.tabMe = findViewById(R.id.tabMe);
         if (this.ivHomeAvatar != null) {
             this.ivHomeAvatar.setOnClickListener(v -> openHistoryFav());
@@ -218,7 +217,6 @@ public class HomeActivity extends BaseActivity {
             applyPageChrome(0);
             hideFilterPanel();
         });
-        if (this.tabSearch != null) this.tabSearch.setOnClickListener(v -> jumpActivity(SearchActivity.class));
         if (this.tabMe != null) this.tabMe.setOnClickListener(v -> openMePage());
         View emptyConfig = findViewById(R.id.tvEmptyConfig);
         if (emptyConfig != null) emptyConfig.setOnClickListener(v -> showApiConfigDialog());
@@ -1123,7 +1121,6 @@ public class HomeActivity extends BaseActivity {
     /** 聚映：底部 tab（0 首页 / 2 我的） */
     private void selectTab(int which) {
         if (tabHome != null) tabHome.setSelected(which == 0);
-        if (tabSearch != null) tabSearch.setSelected(false);
         if (tabMe != null) tabMe.setSelected(which == 2);
     }
 
