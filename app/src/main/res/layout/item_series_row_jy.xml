@@ -14,14 +14,14 @@
         android:background="@drawable/jy_all_row_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingLeft="8dp"
-        android:paddingTop="7dp"
-        android:paddingRight="8dp"
-        android:paddingBottom="7dp">
+        android:paddingLeft="10dp"
+        android:paddingTop="9dp"
+        android:paddingRight="10dp"
+        android:paddingBottom="9dp">
 
         <FrameLayout
-            android:layout_width="100dp"
-            android:layout_height="56dp">
+            android:layout_width="128dp"
+            android:layout_height="72dp">
 
             <ImageView
                 android:id="@+id/ivRowCover"
@@ -53,6 +53,6 @@
             android:lineSpacingExtra="2dp"
             android:maxLines="2"
             android:textColor="@color/jy_text"
-            android:textSize="13sp" />
+            android:textSize="15sp" />
     </LinearLayout>
 </FrameLayout>

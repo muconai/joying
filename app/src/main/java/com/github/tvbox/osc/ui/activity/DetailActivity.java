@@ -1559,7 +1559,16 @@ public class DetailActivity extends BaseActivity {
         }
     }
 
+    /** 聚映 0.1.67：横竖屏切换后按当前方向重新校正播放区高度（防止残留横屏尺寸导致上下黑边） */
     @Override
+    public void onConfigurationChanged(android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (jyPhone && !jyLandscape) {
+            jyApplyCoverHeight();
+            jyWatchVideoRatio();
+        }
+    }
+
     public void onBackPressed() {
         if (jyPhone && jyLandscape) {
             jyExitLandscape();
@@ -1623,7 +1632,7 @@ public class DetailActivity extends BaseActivity {
         jySeriesAllMode = false;
         mGridView.setLayoutManager(new V7LinearLayoutManager(this.mContext, 0, false));
         LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) mGridView.getLayoutParams();
-        lp.height = Math.round(104 * getResources().getDisplayMetrics().density);
+        lp.height = Math.round(120 * getResources().getDisplayMetrics().density);
         mGridView.setLayoutParams(lp);
         mGridView.setPadding(getResources().getDimensionPixelSize(R.dimen.vs_10), 0,
                 getResources().getDimensionPixelSize(R.dimen.vs_10), 0);
@@ -1639,8 +1648,10 @@ public class DetailActivity extends BaseActivity {
         if (cover == null) return;
         LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) cover.getLayoutParams();
         if (lp == null) return;
-        int w = (root != null && root.getWidth() > 0) ? root.getWidth()
-                : getResources().getDisplayMetrics().widthPixels;
+        // 竖屏恒定取"屏幕短边"作宽度：横屏刚切回时 root 还是横屏尺寸，
+        // 用短边可以避免把横屏宽度（如 2400px）当成竖屏宽度算出超高播放区（上下大黑边）
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        int w = Math.min(dm.widthPixels, dm.heightPixels);
         if (w <= 0) return;
         float ratio = (jyVideoRatio > 0.2f && jyVideoRatio < 3.2f) ? jyVideoRatio : 9f / 16f;
         int h = Math.round(w * ratio);
@@ -1929,6 +1940,26 @@ public class DetailActivity extends BaseActivity {
         jyBigBackVisible(false);
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         jyApplyImmersive(false);
+        // 旋回竖屏是异步的：等系统真正转过来后再按竖屏宽度重算播放区高度，并重新读取视频比例
+        final View cover = findViewById(R.id.jyCoverFrame);
+        if (cover != null) {
+            cover.requestLayout();
+            cover.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (!jyLandscape) {
+                        jyApplyCoverHeight();
+                        jyWatchVideoRatio();
+                    }
+                }
+            }, 500);
+            cover.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (!jyLandscape) jyApplyCoverHeight();
+                }
+            }, 1200);
+        }
     }
 
     private void jyApplyLandscapeUi(boolean landscape) {

@@ -67,14 +67,10 @@ public class SearchCheckboxDialog extends BaseDialog{
         });
         mGridView.setHasFixedSize(true);
         
-        // Multi Column Selection
-        int size = mSourceList.size();
-        int spanCount = (int) Math.floor(size / 10);
-        if (spanCount <= 1) spanCount = 2;
-        if (spanCount >= 3) spanCount = 3;
+        // 聚映 0.1.67：手机端固定两列，源名不再被截成“韩…”；平板/大屏仍用三列
         float swdp = getContext().getResources().getDisplayMetrics().widthPixels
                 / getContext().getResources().getDisplayMetrics().density;
-        if (swdp < 360f) spanCount = 2;
+        int spanCount = swdp < 480f ? 2 : 3;
         mGridView.setLayoutManager(new V7GridLayoutManager(getContext(), spanCount));
 
         mGridView.setAdapter(checkboxSearchAdapter);

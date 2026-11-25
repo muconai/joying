@@ -33,7 +33,7 @@ public class JySeriesRowAdapter extends BaseQuickAdapter<VodInfo.VodSeries, Base
         name.setTextColor(item.selected ? 0xFFD2451B : 0xFF2E2119);
         name.setTypeface(null, item.selected ? Typeface.BOLD : Typeface.NORMAL);
         ImageView iv = helper.getView(R.id.ivRowCover);
-        ImgUtil.load(cover, iv, Math.round(8 * d), Math.round(100 * d), Math.round(56 * d));
+        ImgUtil.load(cover, iv, Math.round(8 * d), Math.round(128 * d), Math.round(72 * d));
         helper.getView(R.id.jyRowRoot).setSelected(item.selected);
         helper.getView(R.id.tvRowPlaying).setVisibility(item.selected ? android.view.View.VISIBLE : android.view.View.GONE);
     }

@@ -46,7 +46,7 @@ public class SeriesAdapter extends BaseQuickAdapter<VodInfo.VodSeries, BaseViewH
             ImageView cover = helper.getView(R.id.ivSeriesCover);
             if (cover != null) {
                 cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                ImgUtil.load(jyCover, cover, Math.round(8 * d), Math.round(104 * d), Math.round(58 * d));
+                ImgUtil.load(jyCover, cover, Math.round(8 * d), Math.round(128 * d), Math.round(72 * d));
             }
             // 聚映 0.1.66：当前播放集封面套橙色描边
             View box = helper.getView(R.id.jySeriesCoverBox);
