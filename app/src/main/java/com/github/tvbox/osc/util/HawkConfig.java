@@ -77,6 +77,9 @@ public class HawkConfig {
     // 聚映：本地用户资料
     public static final String USER_NICK = "jy_user_nick";
 
+    // 聚映：订阅源列表（多地址，只有一条启用）
+    public static final String SUB_SOURCE_LIST = "jy_sub_source_list";
+
     public static boolean isDebug() {
         return Hawk.get(DEBUG_OPEN, false);
     }

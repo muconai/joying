@@ -59,6 +59,11 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".ui.activity.SubSourceActivity"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:screenOrientation="portrait"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation" />
+        <activity
             android:name=".ui.activity.HistoryFavActivity"
             android:theme="@style/AppTheme.NoActionBar"
             android:screenOrientation="portrait"

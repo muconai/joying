@@ -126,6 +126,29 @@ public class ModelSettingFragment extends BaseLazyFragment {
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        // 聚映 0.1.56：从订阅源管理页返回后刷新当前地址文案
+        if (tvApi != null) tvApi.setText(currentSubLabel());
+    }
+
+    /** 设置页那行显示：有备注名优先显示名字，否则显示地址 */
+    private String currentSubLabel() {
+        try {
+            String cur = com.github.tvbox.osc.util.SubSourceStore.currentApi();
+            for (com.github.tvbox.osc.bean.SubSource ss : com.github.tvbox.osc.util.SubSourceStore.load()) {
+                if (ss.api != null && ss.api.equals(cur)) {
+                    if (ss.name != null && !ss.name.trim().isEmpty()) return ss.name.trim() + "  ·  " + cur;
+                    break;
+                }
+            }
+            return cur;
+        } catch (Throwable th) {
+            return Hawk.get(HawkConfig.API_URL, "");
+        }
+    }
+
+    @Override
     protected void init() {
         hideRetiredRows();
         tvFastSearchText = findViewById(R.id.showFastSearchText);
@@ -180,29 +203,16 @@ public class ModelSettingFragment extends BaseLazyFragment {
             }
         });
         // Input Source URL ------------------------------------------------------------------------
+        tvApi.setText(currentSubLabel());
         findViewById(R.id.llApi).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 FastClickCheckUtil.check(v);
-                ApiDialog dialog = new ApiDialog(mActivity);
-                EventBus.getDefault().register(dialog);
-                dialog.setOnListener(new ApiDialog.OnListener() {
-                    @Override
-                    public void onchange(String api) {
-                        Hawk.put(HawkConfig.API_URL, api);
-                        tvApi.setText(api);
-                    }
-                });
-                dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
-                    @Override
-                    public void onDismiss(DialogInterface dialog) {
-                        ((BaseActivity) mActivity).hideSystemUI(true);
-                        EventBus.getDefault().unregister(dialog);
-                    }
-                });
-                dialog.show();
+                // 聚映 0.1.56：配置地址升级为多订阅源管理页
+                mActivity.startActivity(new android.content.Intent(mActivity, com.github.tvbox.osc.ui.activity.SubSourceActivity.class));
             }
         });
+        findViewById(R.id.llApiHistory).setVisibility(View.GONE);
         findViewById(R.id.llApiHistory).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {

@@ -69,6 +69,13 @@
                     android:layout_height="20dp"
                     android:src="@drawable/jy_ic_refresh" />
             </LinearLayout>
+
+            <ImageView
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_marginStart="6dp"
+                android:alpha="0.35"
+                android:src="@drawable/jy_ic_arrow" />
         </LinearLayout>
 
         <!-- 首页 -->
