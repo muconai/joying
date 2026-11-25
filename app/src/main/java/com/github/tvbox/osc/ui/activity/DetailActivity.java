@@ -1632,7 +1632,7 @@ public class DetailActivity extends BaseActivity {
         jySeriesAllMode = false;
         mGridView.setLayoutManager(new V7LinearLayoutManager(this.mContext, 0, false));
         LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) mGridView.getLayoutParams();
-        lp.height = Math.round(120 * getResources().getDisplayMetrics().density);
+        lp.height = Math.round(140 * getResources().getDisplayMetrics().density);
         mGridView.setLayoutParams(lp);
         mGridView.setPadding(getResources().getDimensionPixelSize(R.dimen.vs_10), 0,
                 getResources().getDimensionPixelSize(R.dimen.vs_10), 0);

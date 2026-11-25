@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="128dp"
+    android:layout_width="160dp"
     android:layout_height="wrap_content">
 
     <LinearLayout
         android:id="@+id/jySeriesCell"
-        android:layout_width="128dp"
+        android:layout_width="160dp"
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
         <FrameLayout
             android:id="@+id/jySeriesCoverBox"
-            android:layout_width="128dp"
-            android:layout_height="72dp"
+            android:layout_width="160dp"
+            android:layout_height="90dp"
             android:background="@drawable/jy_ep_off"
             android:padding="2dp">
 
@@ -38,13 +38,13 @@
 
         <TextView
             android:id="@+id/tvSeries"
-            android:layout_width="128dp"
+            android:layout_width="160dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
+            android:layout_marginTop="6dp"
             android:ellipsize="end"
             android:lineSpacingExtra="1dp"
             android:maxLines="2"
             android:textColor="@color/jy_text"
-            android:textSize="13sp" />
+            android:textSize="14sp" />
     </LinearLayout>
 </FrameLayout>
