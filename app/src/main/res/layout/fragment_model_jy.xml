@@ -377,12 +377,11 @@
                     android:src="@drawable/jy_ic_arrow" />
             </LinearLayout>
 
-            <View style="@style/JySettingDivider" />
-
             <LinearLayout
                 android:id="@+id/llMediaSetting"
                 style="@style/JySettingRow"
-                android:layout_height="52dp">
+                android:layout_height="52dp"
+                android:visibility="gone">
 
                 <TextView
                     android:layout_width="0dp"
