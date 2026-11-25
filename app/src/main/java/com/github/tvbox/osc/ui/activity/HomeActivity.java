@@ -228,7 +228,7 @@ public class HomeActivity extends BaseActivity {
         View emptyConfig = findViewById(R.id.tvEmptyConfig);
         if (emptyConfig != null) emptyConfig.setOnClickListener(v -> showApiConfigDialog());
         View importConfig = findViewById(R.id.tvImportConfig);
-        if (importConfig != null) importConfig.setOnClickListener(v -> jumpActivity(SettingActivity.class));
+        if (importConfig != null) importConfig.setOnClickListener(v -> jumpActivity(com.github.tvbox.osc.ui.activity.RestoreActivity.class));
         View searchBox = findViewById(R.id.searchBox);
         if (searchBox != null) searchBox.setOnClickListener(v -> jumpActivity(SearchActivity.class));
         View searchHint = findViewById(R.id.tvSearchHint);
@@ -1091,6 +1091,12 @@ public class HomeActivity extends BaseActivity {
                     selectTab(2);
                     changeTop(true);
                 } else {
+                    // 聚映 0.1.60：全新安装还没导入订阅源时，分页是空的；这里现场搭一个「我的」页，保证随时随地能进个人中心
+                    if (buildMeOnlyPage()) {
+                        selectTab(2);
+                        changeTop(true);
+                        return;
+                    }
                     Toast.makeText(this, "片库还没加载好，稍后再点「我的」", Toast.LENGTH_SHORT).show();
                 }
                 return;
@@ -1104,6 +1110,44 @@ public class HomeActivity extends BaseActivity {
             changeTop(true);
         } catch (Throwable th) {
             th.printStackTrace();
+        }
+    }
+
+    /** 聚映 0.1.60：没有可用源时分页是空的，单独构建一个只有「我的」的分页，保证个人中心随时可达 */
+    private boolean buildMeOnlyPage() {
+        try {
+            if (sortAdapter == null || mViewPager == null) return false;
+            sortAdapter.setNewData(java.util.Collections.singletonList(new MovieSort.SortData("my0", "我的")));
+            fragments.clear();
+            fragments.add(UserFragment.newInstance(null));
+            pageAdapter = new HomePageAdapter(getSupportFragmentManager(), fragments);
+            mViewPager.setAdapter(pageAdapter);
+            if (!pageListenerAdded) {
+                pageListenerAdded = true;
+                mViewPager.addOnPageChangeListener(new androidx.viewpager.widget.ViewPager.OnPageChangeListener() {
+                    @Override
+                    public void onPageScrolled(int position, float positionOffset, int positionOffsetPixels) {
+                    }
+
+                    @Override
+                    public void onPageSelected(int position) {
+                        applyPageChrome(position);
+                    }
+
+                    @Override
+                    public void onPageScrollStateChanged(int state) {
+                    }
+                });
+            }
+            currentSelected = 0;
+            sortFocused = 0;
+            mViewPager.setCurrentItem(0, false);
+            applyPageChrome(0);
+            com.github.tvbox.osc.util.JoyingLog.log("我的", "无源兜底：单独构建个人中心页");
+            return true;
+        } catch (Throwable th) {
+            com.github.tvbox.osc.util.JoyingLog.warn("我的", "构建个人中心页失败 " + th);
+            return false;
         }
     }
 
