@@ -112,7 +112,9 @@ public class SettingActivity extends BaseActivity {
     private void initData() {
         currentApi = Hawk.get(HawkConfig.API_URL, "");
         currentLive = Hawk.get(HawkConfig.LIVE_URL, "");
-        homeSourceKey = ApiConfig.get().getHomeSourceBean().getKey();
+        // 聚映 0.1.58：全新安装还没导入订阅源时 getHomeSourceBean() 为空，这里必须判空
+        com.github.tvbox.osc.bean.SourceBean hs = ApiConfig.get().getHomeSourceBean();
+        homeSourceKey = hs == null ? "" : hs.getKey();
         homeRec = Hawk.get(HawkConfig.HOME_REC, 0);
         dnsOpt = Hawk.get(HawkConfig.DOH_URL, 0);
         List<String> sortList = new ArrayList<>();

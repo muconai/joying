@@ -159,7 +159,9 @@ public class ModelSettingFragment extends BaseLazyFragment {
         tvApi.setText(Hawk.get(HawkConfig.API_URL, ""));
         // Home Section
         tvHomeApi = findViewById(R.id.tvHomeApi);
-        tvHomeApi.setText(ApiConfig.get().getHomeSourceBean().getName());
+        // 聚映 0.1.58：无订阅源时数据源为空，不能直接取 name
+        com.github.tvbox.osc.bean.SourceBean hs0 = ApiConfig.get().getHomeSourceBean();
+        tvHomeApi.setText(hs0 == null ? "未选择" : hs0.getName());
         tvHomeShow = findViewById(R.id.tvHomeShow);
         tvHomeShow.setText(Hawk.get(HawkConfig.HOME_SHOW_SOURCE, false) ? "开启" : "关闭");
         tvHomeRec = findViewById(R.id.tvHomeRec);

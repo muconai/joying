@@ -118,6 +118,8 @@ public class HomeActivity extends BaseActivity {
     private TvRecyclerView mGridView;
     private NoScrollViewPager mViewPager;
     private boolean pageListenerAdded = false;
+    /** 聚映：当前是否处于「没有影视源」的空态（进入个人中心时需临时隐藏遮罩） */
+    private boolean jyNoSource = false;
     private SourceViewModel sourceViewModel;
     private SortAdapter sortAdapter;
     private HomePageAdapter pageAdapter;
@@ -216,6 +218,11 @@ public class HomeActivity extends BaseActivity {
             }
             applyPageChrome(0);
             hideFilterPanel();
+            // 聚映 0.1.58：全新安装没有影视源时，分页里只有「我的」一页，点「首页」要回到空态
+            if (jyNoSource && sortAdapter != null && sortAdapter.getData().size() <= 1) {
+                applyPageChrome(-1);
+                showEmptySource();
+            }
         });
         if (this.tabMe != null) this.tabMe.setOnClickListener(v -> openMePage());
         View emptyConfig = findViewById(R.id.tvEmptyConfig);
@@ -900,6 +907,16 @@ public class HomeActivity extends BaseActivity {
                     topLayout.setLayoutParams(tlp);
                 }
             }
+            // 聚映 0.1.58：没有影视源时也要能进个人中心，切到「我的」页先收起空态遮罩，回列表页再恢复
+            View empty = findViewById(R.id.jyEmptyState);
+            if (empty != null) {
+                if (isMe) {
+                    empty.setVisibility(View.GONE);
+                } else if (jyNoSource) {
+                    empty.bringToFront();
+                    empty.setVisibility(View.VISIBLE);
+                }
+            }
             if (jySearchBox != null) jySearchBox.setVisibility(isMe ? View.GONE : View.VISIBLE);
             if (ivHomeAvatar != null) ivHomeAvatar.setVisibility(isMe ? View.GONE : View.VISIBLE);
             if (mGridView != null) {
@@ -1113,6 +1130,10 @@ public class HomeActivity extends BaseActivity {
             }
             applyPageChrome(0);
             changeTop(false);
+            if (jyNoSource && sortAdapter != null && sortAdapter.getData().size() <= 1) {
+                applyPageChrome(-1);
+                showEmptySource();
+            }
         } catch (Throwable th) {
             th.printStackTrace();
         }
@@ -1157,6 +1178,7 @@ public class HomeActivity extends BaseActivity {
 
     /** 聚映：没有订阅源时的首页空态 */
     private void showEmptySource() {
+        jyNoSource = true;
         try {
             View v = findViewById(R.id.jyEmptyState);
             if (v != null) {
@@ -1170,6 +1192,7 @@ public class HomeActivity extends BaseActivity {
     }
 
     private void hideEmptySource() {
+        jyNoSource = false;
         try {
             View v = findViewById(R.id.jyEmptyState);
             if (v != null) v.setVisibility(View.GONE);
