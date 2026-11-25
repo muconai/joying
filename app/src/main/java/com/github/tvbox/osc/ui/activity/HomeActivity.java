@@ -919,6 +919,10 @@ public class HomeActivity extends BaseActivity {
             }
             if (jySearchBox != null) jySearchBox.setVisibility(isMe ? View.GONE : View.VISIBLE);
             if (ivHomeAvatar != null) ivHomeAvatar.setVisibility(isMe ? View.GONE : View.VISIBLE);
+            // 聚映 0.1.61：无源时内容区只有空态提示，把分页藏起来，避免底下残留的个人中心透出来
+            if (jyNoSource && mViewPager != null) {
+                mViewPager.setVisibility(isMe ? View.VISIBLE : View.GONE);
+            }
             if (mGridView != null) {
                 mGridView.setVisibility(isMe ? View.GONE : View.VISIBLE);
                 android.view.ViewGroup.LayoutParams lp = mGridView.getLayoutParams();
@@ -1238,6 +1242,7 @@ public class HomeActivity extends BaseActivity {
     private void hideEmptySource() {
         jyNoSource = false;
         try {
+            if (mViewPager != null) mViewPager.setVisibility(View.VISIBLE);
             View v = findViewById(R.id.jyEmptyState);
             if (v != null) v.setVisibility(View.GONE);
         } catch (Throwable th) {
