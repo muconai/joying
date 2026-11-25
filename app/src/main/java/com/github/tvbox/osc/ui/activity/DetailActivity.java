@@ -15,6 +15,8 @@ import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.Html;
+import android.text.Layout;
+import android.text.StaticLayout;
 import android.text.TextUtils;
 import android.util.Rational;
 import android.view.KeyEvent;
@@ -49,6 +51,7 @@ import com.github.tvbox.osc.event.RefreshEvent;
 import com.github.tvbox.osc.player.controller.VodController;
 import com.github.tvbox.osc.server.PlayService;
 import com.github.tvbox.osc.ui.adapter.SeriesAdapter;
+import com.github.tvbox.osc.ui.adapter.JySeriesRowAdapter;
 import com.github.tvbox.osc.ui.adapter.SeriesFlagAdapter;
 import com.github.tvbox.osc.ui.adapter.SeriesGroupAdapter;
 import com.github.tvbox.osc.ui.dialog.DescDialog;
@@ -114,6 +117,14 @@ public class DetailActivity extends BaseActivity {
     private TextView tvActor;
     private TextView tvDirector;
     private TextView tvDes;
+    private android.widget.TextView jyDescToggle;
+    private boolean jyDescExpanded = false;
+    private LinearLayout jyAllPanel;
+    private android.widget.TextView jyAllCount;
+    private TvRecyclerView jyAllFlagView;
+    private TvRecyclerView jyAllListView;
+    private SeriesFlagAdapter jyAllFlagAdapter;
+    private JySeriesRowAdapter jyAllSeriesAdapter;
     private TextView tvDesc;
     private TextView tvPlay;
     private TextView tvSort;
@@ -349,7 +360,59 @@ public class DetailActivity extends BaseActivity {
             jySeriesAllBtn.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    jyToggleSeriesAll();
+                    FastClickCheckUtil.check(v);
+                    openAllPanel();
+                }
+            });
+        }
+        jyDescToggle = findViewById(R.id.jyDescToggle);
+        if (jyDescToggle != null) {
+            jyDescToggle.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    FastClickCheckUtil.check(v);
+                    jyDescExpanded = !jyDescExpanded;
+                    jyApplyDescState();
+                }
+            });
+        }
+        jyAllPanel = findViewById(R.id.jyAllPanel);
+        jyAllCount = findViewById(R.id.jyAllCount);
+        View jyAllClose = findViewById(R.id.jyAllClose);
+        if (jyAllClose != null) {
+            jyAllClose.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    FastClickCheckUtil.check(v);
+                    closeAllPanel();
+                }
+            });
+        }
+        jyAllListView = findViewById(R.id.jyAllListView);
+        if (jyAllListView != null) {
+            jyAllListView.setHasFixedSize(false);
+            jyAllListView.setLayoutManager(new V7LinearLayoutManager(this.mContext, 1, false));
+            jyAllSeriesAdapter = new JySeriesRowAdapter();
+            jyAllListView.setAdapter(jyAllSeriesAdapter);
+            jyAllSeriesAdapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
+                @Override
+                public void onItemClick(BaseQuickAdapter adapter, View view, int position) {
+                    FastClickCheckUtil.check(view);
+                    jySelectSeries(position);
+                }
+            });
+        }
+        jyAllFlagView = findViewById(R.id.jyAllFlagView);
+        if (jyAllFlagView != null) {
+            jyAllFlagView.setHasFixedSize(true);
+            jyAllFlagView.setLayoutManager(new V7LinearLayoutManager(this.mContext, 0, false));
+            jyAllFlagAdapter = new SeriesFlagAdapter(true);
+            jyAllFlagView.setAdapter(jyAllFlagAdapter);
+            jyAllFlagAdapter.setOnFlagClickListener(new SeriesFlagAdapter.OnFlagClickListener() {
+                @Override
+                public void onFlagClick(View v, int position) {
+                    FastClickCheckUtil.check(v);
+                    switchFlag(v, position);
                 }
             });
         }
@@ -761,7 +824,9 @@ public class DetailActivity extends BaseActivity {
                     mGridViewFlag.setVisibility(vodInfo.seriesFlags != null && vodInfo.seriesFlags.size() > 1 ? View.VISIBLE : View.GONE);
                 }
                 seriesGroupAdapter.setNewData(seriesGroupList);
+                seriesAdapter.setJyCover(mVideo == null ? "" : mVideo.pic);
                 seriesAdapter.setNewData(uu.isEmpty() ? new ArrayList<VodInfo.VodSeries>() : uu.get(0));
+                jyRefreshAllPanel();
             } else {
                 seriesGroupList.get(vodInfo.playGroup).selected = true;
                 seriesGroupAdapter.setNewData(seriesGroupList);
@@ -934,6 +999,10 @@ public class DetailActivity extends BaseActivity {
                         tvDes.setText(jyDes);
                         tvDes.setTextColor(0xFF8C7466);
                         tvDes.setVisibility(View.VISIBLE);
+                        // 聚映 0.1.65：简介默认两行，超出才给「展开全部」
+                        jyDescExpanded = false;
+                        jyApplyDescState();
+                        jyCheckDescOverflow();
                     }
                     if (!TextUtils.isEmpty(mVideo.pic)) {
                         // takagen99 : Use Glide instead : Rounding Radius is in pixel
@@ -1524,7 +1593,7 @@ public class DetailActivity extends BaseActivity {
         jySeriesAllMode = false;
         mGridView.setLayoutManager(new V7LinearLayoutManager(this.mContext, 0, false));
         LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) mGridView.getLayoutParams();
-        lp.height = Math.round(58 * getResources().getDisplayMetrics().density);
+        lp.height = Math.round(104 * getResources().getDisplayMetrics().density);
         mGridView.setLayoutParams(lp);
         mGridView.setPadding(getResources().getDimensionPixelSize(R.dimen.vs_10), 0,
                 getResources().getDimensionPixelSize(R.dimen.vs_10), 0);
@@ -1532,31 +1601,119 @@ public class DetailActivity extends BaseActivity {
         if (jySeriesAllBtn != null) jySeriesAllBtn.setText("全部");
     }
 
-    private void jyToggleSeriesAll() {
-        if (mGridView == null) {
-            return;
+    /** 聚映 0.1.65：打开「全部」面板，从播放画面下沿开始，不遮挡播放区 */
+    private void openAllPanel() {
+        if (jyAllPanel == null || vodInfo == null) return;
+        jyRefreshAllPanel();
+        final View scroll = findViewById(R.id.jyDetailScroll);
+        if (scroll instanceof ScrollView) {
+            ((ScrollView) scroll).smoothScrollTo(0, 0);
         }
-        int rowH = Math.round(60 * getResources().getDisplayMetrics().density);
-        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) mGridView.getLayoutParams();
-        if (jySeriesAllMode) {
-            jyApplySeriesBand();
-            return;
-        }
-        jySeriesAllMode = true;
-        mGridViewLayoutMgr = new V7GridLayoutManager(this.mContext, 5);
-        mGridView.setLayoutManager(mGridViewLayoutMgr);
-        lp.height = rowH * 5 + getResources().getDimensionPixelSize(R.dimen.vs_10) * 4;
-        mGridView.setPadding(0, 0, 0, 0);
-        mGridView.setLayoutParams(lp);
-        if (jySeriesAllBtn != null) jySeriesAllBtn.setText("收起");
-        if (vodInfo != null) {
-            mGridView.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    mGridView.scrollToPosition(vodInfo.getplayIndex());
+        jyAllPanel.post(new Runnable() {
+            @Override
+            public void run() {
+                int top = 0;
+                View cover = findViewById(R.id.jyCoverFrame);
+                View root = findViewById(R.id.jyDetailRoot);
+                if (cover != null && root != null) {
+                    int[] a = new int[2];
+                    int[] b = new int[2];
+                    cover.getLocationInWindow(a);
+                    root.getLocationInWindow(b);
+                    top = a[1] + cover.getHeight() - b[1];
                 }
-            }, 100);
+                if (top < 0) top = 0;
+                ViewGroup.LayoutParams raw = jyAllPanel.getLayoutParams();
+                if (raw instanceof ViewGroup.MarginLayoutParams) {
+                    ((ViewGroup.MarginLayoutParams) raw).topMargin = top;
+                    jyAllPanel.setLayoutParams(raw);
+                }
+                jyAllPanel.setVisibility(View.VISIBLE);
+                jyAllPanel.bringToFront();
+                if (jyAllListView != null && vodInfo != null) {
+                    final int idx = Math.max(vodInfo.getplayIndex(), 0);
+                    jyAllListView.postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            jyAllListView.scrollToPosition(idx);
+                        }
+                    }, 80);
+                }
+            }
+        });
+    }
+
+    private void closeAllPanel() {
+        if (jyAllPanel != null) jyAllPanel.setVisibility(View.GONE);
+    }
+
+    /** 面板里的数据：当前线路的全部集数 + 线路列表 + 集数统计 */
+    private void jyRefreshAllPanel() {
+        try {
+            if (vodInfo == null) return;
+            List<VodInfo.VodSeries> list = vodInfo.seriesMap == null ? null : vodInfo.seriesMap.get(vodInfo.playFlag);
+            if (list == null) list = new ArrayList<>();
+            if (jyAllSeriesAdapter != null) {
+                jyAllSeriesAdapter.setCover(mVideo == null ? "" : mVideo.pic);
+                jyAllSeriesAdapter.setNewData(list);
+            }
+            if (jyAllFlagAdapter != null && vodInfo.seriesFlags != null) {
+                jyAllFlagAdapter.setNewData(vodInfo.seriesFlags);
+            }
+            if (jyAllCount != null) jyAllCount.setText("共 " + list.size() + " 集");
+        } catch (Throwable th) {
+            th.printStackTrace();
         }
+    }
+
+    /** 面板里点了某一集：直接切到这一集并开始播放 */
+    private void jySelectSeries(int position) {
+        try {
+            if (vodInfo == null) return;
+            List<VodInfo.VodSeries> list = vodInfo.seriesMap.get(vodInfo.playFlag);
+            if (list == null || position < 0 || position >= list.size()) return;
+            for (int i = 0; i < list.size(); i++) {
+                list.get(i).selected = (i == position);
+            }
+            vodInfo.playIndex = position;
+            vodInfo.playGroup = 0;
+            if (seriesAdapter != null) seriesAdapter.notifyDataSetChanged();
+            if (jyAllSeriesAdapter != null) jyAllSeriesAdapter.notifyDataSetChanged();
+            closeAllPanel();
+            jumpToPlay();
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    /** 简介默认两行，超出才显示展开入口 */
+    private void jyApplyDescState() {
+        if (tvDes == null) return;
+        tvDes.setMaxLines(jyDescExpanded ? 200 : 2);
+        tvDes.setEllipsize(jyDescExpanded ? null : TextUtils.TruncateAt.END);
+        if (jyDescToggle != null) {
+            jyDescToggle.setText(jyDescExpanded ? "收起 ∧" : "展开全部 ∨");
+        }
+    }
+
+    private void jyCheckDescOverflow() {
+        if (tvDes == null || jyDescToggle == null) return;
+        tvDes.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    CharSequence t = tvDes.getText();
+                    if (t == null) return;
+                    int w = tvDes.getWidth() - tvDes.getPaddingLeft() - tvDes.getPaddingRight();
+                    if (w <= 0) return;
+                    StaticLayout sl = new StaticLayout(t, tvDes.getPaint(), w,
+                            Layout.Alignment.ALIGN_NORMAL, 1.0f, tvDes.getLineSpacingExtra(), false);
+                    jyDescToggle.setVisibility(sl.getLineCount() > 2 ? View.VISIBLE : View.GONE);
+                } catch (Throwable th) {
+                    th.printStackTrace();
+                }
+            }
+        });
     }
 
     /** 聚映 0.1.33：手机端点旋转 -> 直接进横屏全屏播放（不再走竖屏全屏） */

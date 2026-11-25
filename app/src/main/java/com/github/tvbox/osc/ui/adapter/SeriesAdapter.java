@@ -2,6 +2,7 @@ package com.github.tvbox.osc.ui.adapter;
 
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.widget.ImageView;
 import android.view.View;
 import android.widget.TextView;
 
@@ -10,6 +11,7 @@ import com.chad.library.adapter.base.BaseViewHolder;
 import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.base.BaseActivity;
 import com.github.tvbox.osc.bean.VodInfo;
+import com.github.tvbox.osc.util.ImgUtil;
 
 import java.util.ArrayList;
 
@@ -20,6 +22,11 @@ import java.util.ArrayList;
  */
 public class SeriesAdapter extends BaseQuickAdapter<VodInfo.VodSeries, BaseViewHolder> {
     private boolean jyStyle = false;
+    private String jyCover = "";
+
+    public void setJyCover(String cover) {
+        jyCover = cover == null ? "" : cover;
+    }
 
     public SeriesAdapter() {
         super(R.layout.item_series, new ArrayList<>());
@@ -34,20 +41,19 @@ public class SeriesAdapter extends BaseQuickAdapter<VodInfo.VodSeries, BaseViewH
     protected void convert(BaseViewHolder helper, VodInfo.VodSeries item) {
         TextView tvSeries = helper.getView(R.id.tvSeries);
         if (jyStyle) {
-            String label = item.name == null ? "" : item.name;
-            int pos = helper.getLayoutPosition();
-            if (label.length() > 7) {
-                label = "第" + (pos + 1) + "集";
+            float d = mContext.getResources().getDisplayMetrics().density;
+            helper.setText(R.id.tvSeries, item.name == null ? "" : item.name);
+            ImageView cover = helper.getView(R.id.ivSeriesCover);
+            if (cover != null) {
+                cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                ImgUtil.load(jyCover, cover, Math.round(8 * d), Math.round(104 * d), Math.round(58 * d));
             }
-            helper.setText(R.id.tvSeries, label);
-            View cell = helper.getView(R.id.jySeriesCell);
             View playing = helper.getView(R.id.tvSeriesPlaying);
-            cell.setBackgroundResource(item.selected ? R.drawable.jy_ep_on : R.drawable.jy_ep_off);
-            tvSeries.setTextColor(item.selected ? 0xFFFF5A2C : 0xFF2E2119);
-            tvSeries.setTypeface(null, item.selected ? Typeface.BOLD : Typeface.NORMAL);
             if (playing != null) {
                 playing.setVisibility(item.selected ? View.VISIBLE : View.GONE);
             }
+            tvSeries.setTextColor(item.selected ? 0xFFD2451B : 0xFF2E2119);
+            tvSeries.setTypeface(null, item.selected ? Typeface.BOLD : Typeface.NORMAL);
             return;
         }
         if (item.selected) {

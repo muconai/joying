@@ -1,37 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="wrap_content"
-    android:layout_height="52dp">
+    android:layout_width="104dp"
+    android:layout_height="wrap_content">
 
     <LinearLayout
         android:id="@+id/jySeriesCell"
-        android:layout_width="wrap_content"
-        android:layout_height="52dp"
-        android:background="@drawable/jy_ep_off"
-        android:gravity="center"
-        android:minWidth="72dp"
-        android:orientation="vertical"
-        android:paddingLeft="10dp"
-        android:paddingRight="10dp">
+        android:layout_width="104dp"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <FrameLayout
+            android:layout_width="104dp"
+            android:layout_height="58dp">
+
+            <ImageView
+                android:id="@+id/ivSeriesCover"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/jy_ep_off"
+                android:contentDescription="@null"
+                android:scaleType="centerCrop" />
+
+            <TextView
+                android:id="@+id/tvSeriesPlaying"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="#59000000"
+                android:gravity="center"
+                android:text="正在播放"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp"
+                android:visibility="gone" />
+        </FrameLayout>
 
         <TextView
             android:id="@+id/tvSeries"
-            android:layout_width="wrap_content"
+            android:layout_width="104dp"
             android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
             android:ellipsize="end"
-            android:maxLines="1"
-            android:maxWidth="96dp"
-            android:textColor="#FF2E2119"
-            android:textSize="13sp" />
-
-        <TextView
-            android:id="@+id/tvSeriesPlaying"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="1dp"
-            android:text="正在播放"
-            android:textColor="#FFFF5A2C"
-            android:textSize="9sp"
-            android:visibility="gone" />
+            android:lineSpacingExtra="1dp"
+            android:maxLines="2"
+            android:textColor="@color/jy_text"
+            android:textSize="12sp" />
     </LinearLayout>
 </FrameLayout>
