@@ -124,6 +124,8 @@ public class DetailActivity extends BaseActivity {
     private TvRecyclerView mGridView;
     private TvRecyclerView mSeriesGroupView;
     private LinearLayout mEmptyPlayList;
+    /** 聚映 0.1.59：详情拉不到数据时的兜底页（带返回/重试，避免困在空页只能杀进程） */
+    private android.view.View jyNoDataPanel;
     private SourceViewModel sourceViewModel;
     private Movie.Video mVideo;
     private VodInfo vodInfo;
@@ -210,8 +212,49 @@ public class DetailActivity extends BaseActivity {
         EventBus.getDefault().register(this);
         initReceiver();
         initView();
+        initNoDataPanel();
         initViewModel();
         initData();
+    }
+
+    private void initNoDataPanel() {
+        try {
+            jyNoDataPanel = findViewById(R.id.jyNoDataPanel);
+            android.view.View back = findViewById(R.id.jyNoDataBack);
+            if (back != null) back.setOnClickListener(v -> finish());
+            android.view.View retry = findViewById(R.id.jyNoDataRetry);
+            if (retry != null) {
+                retry.setOnClickListener(v -> {
+                    if (jyNoDataPanel != null) jyNoDataPanel.setVisibility(android.view.View.GONE);
+                    String key = firstsourceKey == null ? sourceKey : firstsourceKey;
+                    if (vodId != null) loadDetail(vodId, key);
+                });
+            }
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    /** 聚映 0.1.59：空态不再只有白字「没找到数据」，改用带返回键的兜底页 */
+    @Override
+    protected void showEmpty() {
+        super.showEmpty();
+        try {
+            if (jyNoDataPanel != null) {
+                jyNoDataPanel.bringToFront();
+                jyNoDataPanel.setVisibility(android.view.View.VISIBLE);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    @Override
+    protected void showSuccess() {
+        try {
+            if (jyNoDataPanel != null) jyNoDataPanel.setVisibility(android.view.View.GONE);
+        } catch (Throwable ignored) {
+        }
+        super.showSuccess();
     }
 
     @Override
