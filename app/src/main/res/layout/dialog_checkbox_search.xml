@@ -42,7 +42,7 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="44dp"
+            android:layout_height="42dp"
             android:layout_marginTop="10dp"
             android:orientation="horizontal">
 
@@ -51,22 +51,24 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="@drawable/jy_dialog_btn"
+                android:background="@drawable/jy_pick_quick_btn"
                 android:gravity="center"
                 android:orientation="horizontal">
 
                 <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:layout_marginRight="8dp"
+                    android:id="@+id/ivCheckAll"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginRight="6dp"
                     android:src="@drawable/shape_search_checkall" />
 
                 <TextView
+                    android:id="@+id/tvCheckAll"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/search_checkAll"
-                    android:textColor="@color/jy_text"
-                    android:textSize="14sp" />
+                    android:textColor="@color/jy_pick_quick_text"
+                    android:textSize="13sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -80,17 +82,19 @@
                 android:orientation="horizontal">
 
                 <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:layout_marginRight="8dp"
+                    android:id="@+id/ivClearAll"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginRight="6dp"
                     android:src="@drawable/shape_search_clearall" />
 
                 <TextView
+                    android:id="@+id/tvClearAll"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/search_clearAll"
-                    android:textColor="@color/jy_text"
-                    android:textSize="14sp" />
+                    android:textColor="@color/jy_chip_text"
+                    android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
 

@@ -30,6 +30,10 @@ public class SearchCheckboxDialog extends BaseDialog{
     private final List<SourceBean> mSourceList;
     LinearLayout checkAll;
     LinearLayout clearAll;
+    private android.widget.TextView tvCheckAll;
+    private android.widget.TextView tvClearAll;
+    private android.widget.ImageView ivCheckAll;
+    private android.widget.ImageView ivClearAll;
 
     public HashMap<String, String> mCheckSourcees;
 
@@ -102,6 +106,7 @@ public class SearchCheckboxDialog extends BaseDialog{
                     }
                 }
                 checkboxSearchAdapter.setData(mSourceList, mCheckSourcees);
+                refreshPickState();
             }
         });
         clearAll.setOnClickListener(new View.OnClickListener() {
@@ -117,6 +122,7 @@ public class SearchCheckboxDialog extends BaseDialog{
                     }
                 }
                 checkboxSearchAdapter.setData(mSourceList, mCheckSourcees);
+                refreshPickState();
             }
         });
 
@@ -130,7 +136,40 @@ public class SearchCheckboxDialog extends BaseDialog{
             listenerConfirmed();
             dismiss();
         });
-        if (tvCount != null) tvCount.setText("已选 " + (mCheckSourcees == null ? 0 : mCheckSourcees.size()) + " 个源");
+        tvCheckAll = findViewById(R.id.tvCheckAll);
+        tvClearAll = findViewById(R.id.tvClearAll);
+        ivCheckAll = findViewById(R.id.ivCheckAll);
+        ivClearAll = findViewById(R.id.ivClearAll);
+        checkboxSearchAdapter.setOnCheckChanged(this::refreshPickState);
+        this.tvCount = tvCount;
+        refreshPickState();
+    }
+
+    private android.widget.TextView tvCount;
+
+    /** 聚映 0.1.63：底部计数 + 全选按钮的已全选态，条目一勾一取消都要跟着变 */
+    private void refreshPickState() {
+        int n = mCheckSourcees == null ? 0 : mCheckSourcees.size();
+        if (tvCount != null) {
+            android.text.SpannableString ss = new android.text.SpannableString("已选 " + n + " 个源");
+            android.text.style.StyleSpan bold = new android.text.style.StyleSpan(android.graphics.Typeface.BOLD);
+            android.text.style.ForegroundColorSpan color = new android.text.style.ForegroundColorSpan(0xFFE4622A);
+            android.text.style.RelativeSizeSpan big = new android.text.style.RelativeSizeSpan(1.25f);
+            int st = 3;
+            int en = st + String.valueOf(n).length();
+            ss.setSpan(bold, st, en, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            ss.setSpan(color, st, en, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            ss.setSpan(big, st, en, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            tvCount.setText(ss);
+        }
+        boolean all = mSourceList != null && mSourceList.size() > 0 && n >= mSourceList.size();
+        if (checkAll != null) checkAll.setSelected(all);
+        int brand = 0xFFE4622A;
+        int white = 0xFFFFFFFF;
+        if (ivCheckAll != null) ivCheckAll.setColorFilter(all ? white : brand);
+        if (tvCheckAll != null) tvCheckAll.setTextColor(all ? white : brand);
+        if (ivClearAll != null) ivClearAll.setColorFilter(0xFF8C7466);
+        if (tvClearAll != null) tvClearAll.setTextColor(0xFF8C7466);
     }
 
     private HashMap<String, String> backup;

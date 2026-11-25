@@ -32,6 +32,16 @@ public class CheckboxSearchAdapter extends ListAdapter<SourceBean, CheckboxSearc
         return new ViewHolder(LayoutInflater.from(parent.getContext()).inflate(R.layout.item_dialog_checkbox_search, parent, false));
     }
 
+    public interface OnCheckChanged {
+        void onCheckChanged();
+    }
+
+    private OnCheckChanged mCheckChanged;
+
+    public void setOnCheckChanged(OnCheckChanged l) {
+        mCheckChanged = l;
+    }
+
     private void setCheckedSource(HashMap<String, String> checkedSources) {
         mCheckedSources = checkedSources;
     }
@@ -72,6 +82,7 @@ public class CheckboxSearchAdapter extends ListAdapter<SourceBean, CheckboxSearc
                 }
                 SearchHelper.putCheckedSource(sourceBean.getKey(), isChecked);
                 notifyItemChanged(pos);
+                if (mCheckChanged != null) mCheckChanged.onCheckChanged();
             }
         });
     }

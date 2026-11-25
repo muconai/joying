@@ -1,27 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:paddingLeft="4dp"
+    android:paddingTop="3dp"
+    android:paddingRight="4dp"
+    android:paddingBottom="3dp">
 
-    <LinearLayout
+    <CheckBox
+        android:id="@+id/oneSearchSource"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:padding="@dimen/vs_5">
-
-        <CheckBox
-            android:id="@+id/oneSearchSource"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/jy_dialog_btn"
-            android:button="@null"
-            android:clickable="true"
-            android:drawableLeft="@drawable/selector_checkbox"
-            android:drawablePadding="@dimen/vs_10"
-            android:focusable="true"
-            android:padding="@dimen/vs_10"
-            android:text="Check Source"
-            android:textColor="@color/jy_text"
-            android:textSize="@dimen/ts_20" />
-    </LinearLayout>
+        android:layout_height="42dp"
+        android:background="@drawable/jy_pick_item_bg"
+        android:button="@null"
+        android:clickable="true"
+        android:drawableLeft="@drawable/selector_checkbox_pick"
+        android:drawablePadding="6dp"
+        android:ellipsize="end"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:maxLines="1"
+        android:paddingLeft="8dp"
+        android:paddingRight="8dp"
+        android:text="数据源"
+        android:textColor="@color/jy_pick_text"
+        android:textSize="13sp" />
 </FrameLayout>
