@@ -80,6 +80,7 @@ public class FastSearchActivity extends BaseActivity {
     private boolean jySearching = false;
     private TextView tvJyStat;
     private ImageView jyFsAvatar;
+    private TextView jyFsMode;
     private String searchTitle = "";
     private HashMap<String, String> spNames;
     private boolean isFilterMode = false;
@@ -308,6 +309,12 @@ public class FastSearchActivity extends BaseActivity {
         etJyKeyword = findViewById(R.id.etJyKeyword);
         tvJyStat = findViewById(R.id.tvJyStat);
         jyFsAvatar = findViewById(R.id.jyFsAvatar);
+        jyFsMode = findViewById(R.id.jyFsMode);
+        com.orhanobut.hawk.Hawk.put(com.github.tvbox.osc.util.HawkConfig.FAST_SEARCH_MODE, true);
+        if (jyFsMode != null) {
+            jyFsMode.setSelected(true);
+            jyFsMode.setOnClickListener(v -> switchToNormalSearch());
+        }
         TextView clear = findViewById(R.id.tvJyClear);
         if (clear != null) {
             clear.setOnClickListener(v -> {
@@ -352,6 +359,21 @@ public class FastSearchActivity extends BaseActivity {
             } else {
                 jyFsAvatar.setImageResource(R.drawable.jy_avatar_default);
             }
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    /** 聚映 0.1.78：聚合页点胶囊 → 同词切回普通搜索结果页（模式写回 false，本页不留在栈里） */
+    private void switchToNormalSearch() {
+        try {
+            com.orhanobut.hawk.Hawk.put(com.github.tvbox.osc.util.HawkConfig.FAST_SEARCH_MODE, false);
+            String kw = etJyKeyword == null ? "" : etJyKeyword.getText().toString().trim();
+            Intent it = new Intent(this, SearchActivity.class);
+            if (!kw.isEmpty()) it.putExtra("title", kw);
+            startActivity(it);
+            finish();
+            com.github.tvbox.osc.util.JoyingLog.log("搜索", "聚合页→普通搜索 kw=「" + kw + "」");
         } catch (Throwable th) {
             th.printStackTrace();
         }

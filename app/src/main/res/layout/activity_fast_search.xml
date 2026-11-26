@@ -102,6 +102,31 @@
             android:textSize="12sp" />
     </LinearLayout>
 
+    <!-- 聚映 0.1.78：与普通搜索页同款的模式胶囊，点一下同词切回普通搜索 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="16dp"
+        android:paddingRight="16dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="2dp">
+
+        <TextView
+            android:id="@+id/jyFsMode"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:background="@drawable/jy_chip_bg"
+            android:gravity="center"
+            android:paddingLeft="12dp"
+            android:paddingRight="12dp"
+            android:singleLine="true"
+            android:text="聚合搜索 ⇄"
+            android:textColor="@color/jy_mode_text"
+            android:textSize="12sp" />
+    </LinearLayout>
+
     <!-- 主体：左源筛选 + 右结果 -->
     <LinearLayout
         android:layout_width="match_parent"
