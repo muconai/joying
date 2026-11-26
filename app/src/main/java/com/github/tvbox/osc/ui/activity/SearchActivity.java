@@ -435,7 +435,8 @@ public class SearchActivity extends BaseActivity {
             SourceBean sourceBean = ApiConfig.get().getSource(this.sKey);
             string = sourceBean != null ? sourceBean.getName() : "全局搜索";
         }
-        filterBtn.setSelected(true);
+        // 聚映 0.1.78：范围胶囊不再上橙色高亮，改为白底描边，避免和模式胶囊抢"选中态"
+        filterBtn.setSelected(false);
         filterBtn.setOnClickListener(v -> openScopeDialog());
         initHistoryChipsStyle();
         updateScopeButton();

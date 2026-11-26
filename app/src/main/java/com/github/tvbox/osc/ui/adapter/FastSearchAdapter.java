@@ -38,6 +38,20 @@ public class FastSearchAdapter extends BaseQuickAdapter<Movie.Video, BaseViewHol
             note.setVisibility(View.INVISIBLE);
         }
         ImageView ivThumb = helper.getView(R.id.ivThumb);
+        // 聚映 0.1.78：封面框按 3:4 跟宽度走，避免固定高度在窄列里把海报上下裁掉、看着像变形
+        ivThumb.post(() -> {
+            try {
+                int w = ivThumb.getWidth();
+                if (w <= 0) return;
+                int h = Math.round(w * 4f / 3f);
+                android.view.ViewGroup.LayoutParams lp = ivThumb.getLayoutParams();
+                if (lp != null && lp.height != h) {
+                    lp.height = h;
+                    ivThumb.setLayoutParams(lp);
+                }
+            } catch (Throwable ignored) {
+            }
+        });
         if (!TextUtils.isEmpty(item.pic)) {
             ImgUtil.load(item.pic, ivThumb, 10);
         } else {
