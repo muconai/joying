@@ -251,6 +251,20 @@ public class DetailActivity extends BaseActivity {
             jyNoDataPanel = findViewById(R.id.jyNoDataPanel);
             android.view.View back = findViewById(R.id.jyNoDataBack);
             if (back != null) back.setOnClickListener(v -> finish());
+            android.view.View homeBtn = findViewById(R.id.jyNoDataHome);
+            if (homeBtn != null) {
+                homeBtn.setOnClickListener(v -> {
+                    try {
+                        android.content.Intent it = new android.content.Intent(this, HomeActivity.class);
+                        it.addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP
+                                | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                        startActivity(it);
+                    } catch (Throwable th) {
+                        th.printStackTrace();
+                    }
+                    finish();
+                });
+            }
             android.view.View retry = findViewById(R.id.jyNoDataRetry);
             if (retry != null) {
                 retry.setOnClickListener(v -> {
@@ -267,7 +281,12 @@ public class DetailActivity extends BaseActivity {
     /** 聚映 0.1.59：空态不再只有白字「没找到数据」，改用带返回键的兜底页 */
     @Override
     protected void showEmpty() {
-        super.showEmpty();
+        // 聚映 0.1.78：不再叠 LoadSir 的默认空态。那层会盖住整页（连左上返回键一起盖掉），
+        // 这里先把 LoadSir 收回到成功态（即隐藏覆盖层），再显示自带返回/重试/回首页的兜底面板
+        try {
+            super.showSuccess();
+        } catch (Throwable ignored) {
+        }
         try {
             if (jyNoDataPanel != null) {
                 jyNoDataPanel.bringToFront();

@@ -238,10 +238,7 @@ public class SearchActivity extends BaseActivity {
                 keyword = split[split.length - 1];
                 etSearch.setText(keyword);
                 if (Hawk.get(HawkConfig.FAST_SEARCH_MODE, false)) {
-                    Bundle bundle = new Bundle();
-                    bundle.putString("title", keyword);
-                    refreshSearchHistory(keyword);
-                    jumpActivity(FastSearchActivity.class, bundle);
+                    openFastSearch(keyword);
                 } else {
                     search(keyword);
                 }
@@ -547,6 +544,15 @@ public class SearchActivity extends BaseActivity {
         }
     }
 
+    /** 聚映 0.1.78：聚搜页是独立的结果页，进它之后普通搜索页不再留在返回栈里 */
+    private void openFastSearch(String title) {
+        Bundle bundle = new Bundle();
+        bundle.putString("title", title);
+        refreshSearchHistory(title);
+        jumpActivity(FastSearchActivity.class, bundle);
+        finish();
+    }
+
     private void performSearch() {
         String kw = etSearch == null ? "" : etSearch.getText().toString().trim();
         keyword = kw;
@@ -556,10 +562,7 @@ public class SearchActivity extends BaseActivity {
         }
         hideSystemKeyBoard();
         if (Hawk.get(HawkConfig.FAST_SEARCH_MODE, false)) {
-            Bundle bundle = new Bundle();
-            bundle.putString("title", kw);
-            refreshSearchHistory(kw);
-            jumpActivity(FastSearchActivity.class, bundle);
+            openFastSearch(kw);
         } else {
             search(kw);
         }
@@ -584,10 +587,7 @@ public class SearchActivity extends BaseActivity {
             public void onTagClick(String content) {
                 etSearch.setText(content);
                 if (Hawk.get(HawkConfig.FAST_SEARCH_MODE, false)) {
-                    Bundle bundle = new Bundle();
-                    bundle.putString("title", content);
-                    refreshSearchHistory(content);
-                    jumpActivity(FastSearchActivity.class, bundle);
+                    openFastSearch(content);
                 } else {
                     search(content);
                     //etSearch.setSelection(etSearch.getText().length());
@@ -657,10 +657,7 @@ public class SearchActivity extends BaseActivity {
             String title = intent.getStringExtra("title");
             showLoading();
             if (Hawk.get(HawkConfig.FAST_SEARCH_MODE, false)) {
-                Bundle bundle = new Bundle();
-                bundle.putString("title", title);
-                refreshSearchHistory(title);
-                jumpActivity(FastSearchActivity.class, bundle);
+                openFastSearch(title);
             } else {
                 search(title);
             }
@@ -718,10 +715,7 @@ public class SearchActivity extends BaseActivity {
             String title = (String) event.obj;
             showLoading();
             if (Hawk.get(HawkConfig.FAST_SEARCH_MODE, false)) {
-                Bundle bundle = new Bundle();
-                bundle.putString("title", title);
-                refreshSearchHistory(title);
-                jumpActivity(FastSearchActivity.class, bundle);
+                openFastSearch(title);
             } else {
                 search(title);
             }

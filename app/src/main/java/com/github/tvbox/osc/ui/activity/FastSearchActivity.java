@@ -267,7 +267,7 @@ public class FastSearchActivity extends BaseActivity {
     /** 聚映 0.1.78：顶栏/底栏外壳绑定 */
     private void bindJyChrome() {
         ImageView back = findViewById(R.id.jyFsBack);
-        if (back != null) back.setOnClickListener(v -> finish());
+        if (back != null) back.setOnClickListener(v -> backToHome());
         etJyKeyword = findViewById(R.id.etJyKeyword);
         tvJyStat = findViewById(R.id.tvJyStat);
         jyFsAvatar = findViewById(R.id.jyFsAvatar);
@@ -318,6 +318,23 @@ public class FastSearchActivity extends BaseActivity {
         } catch (Throwable th) {
             th.printStackTrace();
         }
+    }
+
+    /** 聚映 0.1.78：聚合页没有上一级页面可回，统一回主界面 */
+    private void backToHome() {
+        try {
+            Intent it = new Intent(this, HomeActivity.class);
+            it.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(it);
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+        finish();
+    }
+
+    @Override
+    public void onBackPressed() {
+        backToHome();
     }
 
     private int dp(float v) {
