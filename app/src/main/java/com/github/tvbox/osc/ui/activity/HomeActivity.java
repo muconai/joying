@@ -127,6 +127,8 @@ public class HomeActivity extends BaseActivity {
     private boolean isDownOrUp = false;
     private boolean sortChange = false;
     private int currentSelected = 0;
+    /** 聚映 0.1.78：最近一次浏览的分类页（进「我的」不覆盖），回首页时还原到这里 */
+    private int lastBrowsePage = 0;
     private int sortFocused = 0;
     public View sortFocusView = null;
     private final Handler mHandler = new Handler();
@@ -209,21 +211,7 @@ public class HomeActivity extends BaseActivity {
         if (this.ivHomeAvatar != null) {
             this.ivHomeAvatar.setOnClickListener(v -> openHistoryFav());
         }
-        if (this.tabHome != null) this.tabHome.setOnClickListener(v -> {
-            selectTab(0);
-            if (mViewPager != null && mViewPager.getAdapter() != null && mViewPager.getAdapter().getCount() > 0) {
-                currentSelected = 0;
-                sortFocused = 0;
-                mViewPager.setCurrentItem(0, false);
-            }
-            applyPageChrome(0);
-            hideFilterPanel();
-            // 聚映 0.1.58：全新安装没有影视源时，分页里只有「我的」一页，点「首页」要回到空态
-            if (jyNoSource && sortAdapter != null && sortAdapter.getData().size() <= 1) {
-                applyPageChrome(-1);
-                showEmptySource();
-            }
-        });
+        if (this.tabHome != null) this.tabHome.setOnClickListener(v -> backToLastBrowse());
         if (this.tabMe != null) this.tabMe.setOnClickListener(v -> openMePage());
         View emptyConfig = findViewById(R.id.tvEmptyConfig);
         if (emptyConfig != null) emptyConfig.setOnClickListener(v -> showApiConfigDialog());
@@ -878,6 +866,7 @@ public class HomeActivity extends BaseActivity {
                     @Override
                     public void onPageSelected(int position) {
                         applyPageChrome(position);
+                        rememberBrowsePage(position);
                     }
 
                     @Override
@@ -885,6 +874,7 @@ public class HomeActivity extends BaseActivity {
                     }
                 });
             }
+            if (currentSelected >= fragments.size()) currentSelected = 0;
             mViewPager.setCurrentItem(currentSelected, false);
             applyPageChrome(currentSelected);
             com.github.tvbox.osc.util.JoyingLog.log("分页", "重建完成 页数=" + fragments.size() + " 当前=" + currentSelected);
@@ -1196,26 +1186,62 @@ public class HomeActivity extends BaseActivity {
             if (resultCode == HistoryFavActivity.RESULT_OPEN_ME) {
                 openMePage();
             } else {
-                selectTab(0);
+                backToLastBrowse();
             }
         }
     }
 
-    /** 聚映：从个人中心返回首页 */
+    /** 聚映：从个人中心返回首页（回到上次浏览的分类页） */
     public void backToHome() {
+        backToLastBrowse();
+    }
+
+    /** 聚映 0.1.78：记住最近浏览的分类页；个人中心（my0）不算 */
+    private void rememberBrowsePage(int index) {
+        try {
+            if (index < 0) return;
+            if (isMePage(index)) return;
+            lastBrowsePage = index;
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    private boolean isMePage(int index) {
+        try {
+            if (sortAdapter == null || index < 0 || index >= sortAdapter.getData().size()) return false;
+            MovieSort.SortData d = sortAdapter.getData().get(index);
+            return d != null && "my0".equals(d.id);
+        } catch (Throwable th) {
+            return false;
+        }
+    }
+
+    /** 聚映 0.1.78：回首页统一落点——上次浏览的分类页，越界/指向个人中心则回落第 0 页 */
+    private int resolveBrowsePage() {
+        int cnt = (mViewPager == null || mViewPager.getAdapter() == null) ? 0 : mViewPager.getAdapter().getCount();
+        int target = lastBrowsePage;
+        if (target < 0 || target >= cnt || isMePage(target)) target = 0;
+        if (cnt <= 0) target = 0;
+        return target;
+    }
+
+    private void backToLastBrowse() {
         try {
             selectTab(0);
-            currentSelected = 0;
-            sortFocused = 0;
-            if (mViewPager != null && mViewPager.getAdapter() != null && mViewPager.getAdapter().getCount() > 0) {
-                mViewPager.setCurrentItem(0, false);
-            }
-            applyPageChrome(0);
+            int target = resolveBrowsePage();
+            currentSelected = target;
+            sortFocused = target;
+            int cnt = (mViewPager == null || mViewPager.getAdapter() == null) ? 0 : mViewPager.getAdapter().getCount();
+            if (cnt > 0) mViewPager.setCurrentItem(target, false);
+            applyPageChrome(target);
             changeTop(false);
+            hideFilterPanel();
             if (jyNoSource && sortAdapter != null && sortAdapter.getData().size() <= 1) {
                 applyPageChrome(-1);
                 showEmptySource();
             }
+            com.github.tvbox.osc.util.JoyingLog.log("分页", "回首页→第" + target + "页（上次浏览=" + lastBrowsePage + "）");
         } catch (Throwable th) {
             th.printStackTrace();
         }

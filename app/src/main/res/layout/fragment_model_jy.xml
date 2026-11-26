@@ -731,36 +731,6 @@
             <View style="@style/JySettingDivider" />
 
             <LinearLayout
-                android:id="@+id/showFastSearch"
-                style="@style/JySettingRow"
-                android:layout_height="52dp">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="聚搜"
-                    android:textColor="@color/jy_text"
-                    android:textSize="15sp" />
-
-                <TextView
-                    android:id="@+id/showFastSearchText"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="6dp"
-                    android:textColor="@color/jy_text_sub"
-                    android:textSize="13sp" />
-
-                <ImageView
-                    android:layout_width="12dp"
-                    android:layout_height="12dp"
-                    android:alpha="0.35"
-                    android:src="@drawable/jy_ic_arrow" />
-            </LinearLayout>
-
-            <View style="@style/JySettingDivider" />
-
-            <LinearLayout
                 android:id="@+id/llAbout"
                 style="@style/JySettingRow"
                 android:layout_height="52dp">
