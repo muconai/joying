@@ -867,6 +867,7 @@ public class HomeActivity extends BaseActivity {
                     public void onPageSelected(int position) {
                         applyPageChrome(position);
                         rememberBrowsePage(position);
+                        selectSortChip(position);
                     }
 
                     @Override
@@ -1237,11 +1238,73 @@ public class HomeActivity extends BaseActivity {
             applyPageChrome(target);
             changeTop(false);
             hideFilterPanel();
+            selectSortChip(target);
             if (jyNoSource && sortAdapter != null && sortAdapter.getData().size() <= 1) {
                 applyPageChrome(-1);
                 showEmptySource();
             }
             com.github.tvbox.osc.util.JoyingLog.log("分页", "回首页→第" + target + "页（上次浏览=" + lastBrowsePage + "）");
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    /** 聚映 0.1.78：把高亮打到第 position 个分类胶囊上（不依赖焦点，回首页/滑动换页都靠它兜） */
+    private void selectSortChip(int position) {
+        try {
+            if (mGridView == null || sortAdapter == null || position < 0) return;
+            if (position >= sortAdapter.getData().size()) return;
+            MovieSort.SortData sd0 = sortAdapter.getData().get(position);
+            if (sd0 != null && "my0".equals(sd0.id)) return;
+            final Runnable paint = new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        if (mGridView == null || mGridView.getChildCount() <= 0) return;
+                        for (int i = 0; i < mGridView.getChildCount(); i++) {
+                            View child = mGridView.getChildAt(i);
+                            if (child == null) continue;
+                            int p = mGridView.getChildAdapterPosition(child);
+                            if (p == position) continue;
+                            child.setSelected(false);
+                            TextView tv0 = child.findViewById(R.id.tvTitle);
+                            if (tv0 != null) {
+                                tv0.getPaint().setFakeBoldText(false);
+                                tv0.setTextColor(getResources().getColor(R.color.jy_chip_text));
+                                tv0.invalidate();
+                            }
+                            View fil = child.findViewById(R.id.tvFilter);
+                            if (fil != null) fil.setVisibility(View.GONE);
+                        }
+                        androidx.recyclerview.widget.RecyclerView.ViewHolder vh =
+                                mGridView.findViewHolderForAdapterPosition(position);
+                        View target = vh == null ? null : vh.itemView;
+                        if (target == null) {
+                            mGridView.setSelection(position);
+                            return;
+                        }
+                        target.setSelected(true);
+                        currentView = target;
+                        sortFocusView = target;
+                        sortFocused = position;
+                        TextView tv = target.findViewById(R.id.tvTitle);
+                        if (tv != null) {
+                            tv.getPaint().setFakeBoldText(true);
+                            tv.setTextColor(getResources().getColor(R.color.jy_white));
+                            tv.invalidate();
+                        }
+                        MovieSort.SortData sd = sortAdapter.getData().get(position);
+                        if (sd != null && sd.filters != null && !sd.filters.isEmpty()) {
+                            showFilterIcon(sd.filterSelectCount());
+                        }
+                    } catch (Throwable th) {
+                        th.printStackTrace();
+                    }
+                }
+            };
+            mGridView.post(paint);
+            // 刚从 GONE 恢复时首帧还取不到 ViewHolder，再补一次
+            mGridView.postDelayed(paint, 260);
         } catch (Throwable th) {
             th.printStackTrace();
         }
