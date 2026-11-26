@@ -80,7 +80,17 @@ public class JarLoader {
                             }
                         });
                         initThread.start();
-                        initThread.join();
+                        // 聚映 0.1.75：Init.init() 里有不带超时的网络请求，join 无限等会把调用线程（首页主线程）挂死，
+                        // 日志里出现过 192893ms 一次。这里最多等 8 秒，超时只记日志，类已加载仍按可用处理。
+                        long initStart = System.currentTimeMillis();
+                        initThread.join(8000L);
+                        long initCost = System.currentTimeMillis() - initStart;
+                        if (initThread.isAlive()) {
+                            com.github.tvbox.osc.util.JoyingLog.log("内核", "Init 超时 " + initCost
+                                    + "ms（线程 " + Thread.currentThread().getName() + "），先当可用继续走");
+                        } else {
+                            com.github.tvbox.osc.util.JoyingLog.log("内核", "Init 完成 " + initCost + "ms");
+                        }
                         Log.i("JarLoader", "echo-自定义爬虫代码加载成功!");
                         success = true;
                         try {

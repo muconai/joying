@@ -267,11 +267,13 @@ public class ApiConfig {
         String jarUrl = urls[0];
         String md5 = urls.length > 1 ? urls[1].trim() : "";
         File cache = new File(App.getInstance().getFilesDir().getAbsolutePath() + "/csp/"+MD5.string2MD5(jarUrl)+".jar");
-        com.github.tvbox.osc.util.JoyingLog.log("内核", "开始加载 " + javaShort(jarUrl) + " 缓存=" + (cache.exists() ? "有" : "无"));
+        com.github.tvbox.osc.util.JoyingLog.log("内核", "开始加载 " + javaShort(jarUrl) + " 缓存=" + (cache.exists() ? "有" : "无")
+                + " 线程=" + Thread.currentThread().getName());
         if (!md5.isEmpty() || useCache) {
             if (cache.exists() && (useCache || MD5.getFileMd5(cache).equalsIgnoreCase(md5))) {
                 if (jarLoader.load(cache.getAbsolutePath())) {
-                    com.github.tvbox.osc.util.JoyingLog.log("内核", "命中缓存，加载成功 " + (System.currentTimeMillis() - jyJarStart) + "ms");
+                    com.github.tvbox.osc.util.JoyingLog.log("内核", "命中缓存，加载成功 " + (System.currentTimeMillis() - jyJarStart) + "ms"
+                            + " 线程=" + Thread.currentThread().getName());
                     callback.success();
                 } else {
                     com.github.tvbox.osc.util.JoyingLog.error("内核", "命中缓存但加载失败");

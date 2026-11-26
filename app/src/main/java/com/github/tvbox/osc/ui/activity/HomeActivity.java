@@ -507,7 +507,9 @@ public class HomeActivity extends BaseActivity {
                 jyAppliedSortSig = jySig;
                 if (absXml != null && absXml.classes != null && absXml.classes.sortList != null && !absXml.classes.sortList.isEmpty()) {
                     if (jySortReadyAt <= 0L) {
-                        com.github.tvbox.osc.util.JoyingLog.log("分类", "就绪 " + absXml.classes.sortList.size() + " 个分类");
+                        long jyCost = jyBootAt > 0L ? (System.currentTimeMillis() - jyBootAt) : -1L;
+                        com.github.tvbox.osc.util.JoyingLog.log("分类", "首屏就绪 " + absXml.classes.sortList.size()
+                                + " 个分类，启动后 " + jyCost + "ms");
                     }
                     jySortReadyAt = System.currentTimeMillis();
                 } else if (!jyFallbackDone) {
@@ -569,7 +571,11 @@ public class HomeActivity extends BaseActivity {
             }
         }
     };
-    private boolean jarInitOk = false;
+    private volatile boolean jarInitOk = false;
+    /** 聚映 0.1.75：启动时刻（用于日志里算首屏分类耗时） */
+    private long jyBootAt = 0L;
+    /** 聚映 0.1.75：内核加载是否已在后台跑，防止重复起线程 */
+    private volatile boolean jyJarLoading = false;
 
     // takagen99 : Switch to show / hide source title
     boolean HomeShow = Hawk.get(HawkConfig.HOME_SHOW_SOURCE, false);
@@ -611,9 +617,7 @@ public class HomeActivity extends BaseActivity {
             }
             hideEmptySource();
             sourceViewModel.getSort(ApiConfig.get().getHomeSourceBean().getKey());
-            // 聚映：6 秒还没分类就给出「添加/更换数据源」入口，避免干等
-            mHandler.removeCallbacks(jySlowHintTask);
-            mHandler.postDelayed(jySlowHintTask, 6000);
+            // 聚映 0.1.75：看门狗已在 showLoading 处挂好，这里不再重复
             if (hasPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
                 LOG.e("有");
             } else {
@@ -626,57 +630,83 @@ public class HomeActivity extends BaseActivity {
         }
         tvNameAnimation();
         showLoading();
+        // 聚映 0.1.75：看门狗提前到这里——内核卡住时也能在 8 秒后落到空态，不再无限转圈
+        if (jyBootAt <= 0L) {
+            jyBootAt = System.currentTimeMillis();
+            com.github.tvbox.osc.util.JoyingLog.log("首页", "开始加载，线程=" + Thread.currentThread().getName());
+        }
+        mHandler.removeCallbacks(jySlowHintTask);
+        mHandler.postDelayed(jySlowHintTask, 8000);
         if (dataInitOk && !jarInitOk) {
             if (!ApiConfig.get().getSpider().isEmpty()) {
-                ApiConfig.get().loadJar(useCacheConfig, ApiConfig.get().getSpider(), new ApiConfig.LoadConfigCallback() {
+                if (jyJarLoading) return;
+                jyJarLoading = true;
+                final boolean jyUseCache = useCacheConfig;
+                // 聚映 0.1.75：内核加载整体挪到后台线程，主线程不再等它
+                // （原来主线程同步等 Init，网络一抖动就出现 192893ms 那种整页卡死）
+                new Thread(new Runnable() {
                     @Override
-                    public void success() {
-                        jarInitOk = true;
-                        mHandler.postDelayed(new Runnable() {
-                            @Override
-                            public void run() {
-                                initData();
-                                // 聚映 0.1.22：保险绳——800ms 后若首页还没分类，直接补发一次分类请求，
-                                // 不再依赖 initData 的内部时序（历史现象：内核好了但 getSort 没发出去）
-                                mHandler.postDelayed(new Runnable() {
-                                    @Override
-                                    public void run() {
-                                        try {
-                                            int n = sortAdapter == null ? 0 : sortAdapter.getData().size();
-                                            if (n > 1) return;
-                                            String key = ApiConfig.get().getHomeSourceBean().getKey();
-                                            com.github.tvbox.osc.util.JoyingLog.log("分类", "补发分类请求 " + key);
-                                            sourceViewModel.getSort(key);
-                                        } catch (Throwable th) {
-                                            com.github.tvbox.osc.util.JoyingLog.error("分类", "补发失败 " + th);
+                    public void run() {
+                        com.github.tvbox.osc.util.JoyingLog.log("内核", "后台线程开始加载 线程="
+                                + Thread.currentThread().getName());
+                        try {
+                    ApiConfig.get().loadJar(useCacheConfig, ApiConfig.get().getSpider(), new ApiConfig.LoadConfigCallback() {
+                        @Override
+                        public void success() {
+                            jyJarLoading = false;
+                            jarInitOk = true;
+                            mHandler.postDelayed(new Runnable() {
+                                @Override
+                                public void run() {
+                                    initData();
+                                    // 聚映 0.1.22：保险绳——800ms 后若首页还没分类，直接补发一次分类请求，
+                                    // 不再依赖 initData 的内部时序（历史现象：内核好了但 getSort 没发出去）
+                                    mHandler.postDelayed(new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            try {
+                                                int n = sortAdapter == null ? 0 : sortAdapter.getData().size();
+                                                if (n > 1) return;
+                                                String key = ApiConfig.get().getHomeSourceBean().getKey();
+                                                com.github.tvbox.osc.util.JoyingLog.log("分类", "补发分类请求 " + key);
+                                                sourceViewModel.getSort(key);
+                                            } catch (Throwable th) {
+                                                com.github.tvbox.osc.util.JoyingLog.error("分类", "补发失败 " + th);
+                                            }
                                         }
-                                    }
-                                }, 800L);
-                            }
-                        }, 50);
-                    }
+                                    }, 800L);
+                                }
+                            }, 50);
+                        }
 
-                    @Override
-                    public void retry() {
+                        @Override
+                        public void retry() {
 
-                    }
+                        }
 
-                    @Override
-                    public void error(String msg) {
-                        jarInitOk = true;
-                        dataInitOk = true;
-                        mHandler.postDelayed(new Runnable() {
-                            @Override
-                            public void run() {
-                                if ("".equals(msg))
-                                    Toast.makeText(HomeActivity.this, getString(R.string.hm_notok), Toast.LENGTH_SHORT).show();
-                                else
-                                    Toast.makeText(HomeActivity.this, msg, Toast.LENGTH_SHORT).show();
-                                initData();
-                            }
-                        },50);
+                        @Override
+                        public void error(String msg) {
+                            jyJarLoading = false;
+                            jarInitOk = true;
+                            dataInitOk = true;
+                            mHandler.postDelayed(new Runnable() {
+                                @Override
+                                public void run() {
+                                    if ("".equals(msg))
+                                        Toast.makeText(HomeActivity.this, getString(R.string.hm_notok), Toast.LENGTH_SHORT).show();
+                                    else
+                                        Toast.makeText(HomeActivity.this, msg, Toast.LENGTH_SHORT).show();
+                                    initData();
+                                }
+                            },50);
+                        }
+                    });
+                        } catch (Throwable th) {
+                            jyJarLoading = false;
+                            com.github.tvbox.osc.util.JoyingLog.error("内核", "后台加载异常 " + th);
+                        }
                     }
-                });
+                }, "jy-jar-loader").start();
             }
             return;
         }

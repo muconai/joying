@@ -163,8 +163,10 @@ public class DetailActivity extends BaseActivity {
     private TextView jySeriesAllBtn;
     /** 聚映 0.1.66：选集标题行的正序/倒序切换 */
     private TextView jySeriesSortBtn;
-    /** 聚映 0.1.74：切排序后一次性定位到首/尾集（-1 首集，+1 尾集，0 无）；只定位不改选中 */
-    private int jyPendingEdgeScroll = 0;
+    /** 聚映 0.1.74：切排序后的定位意图（-1 首集，+1 尾集，0 无）；只定位不改选中 */
+    private int jyEdgeHold = 0;
+    /** 该意图的生效时间窗，过期自动失效，避免影响之后无关的刷新 */
+    private long jyEdgeHoldAt = 0L;
     /** 聚映 0.1.66：播放区按视频原始比例算高度，0 表示未知（默认按 16:9） */
     private float jyVideoRatio = 0f;
     private Runnable jyRatioPoll = null;
@@ -715,6 +717,7 @@ public class DetailActivity extends BaseActivity {
                         vodInfo.playIndex = position;
                         vodInfo.playGroup = GroupIndex;
                         reload = true;
+                        jyClearEdgeHold();
                         if (jyPhone) jyCenterSeries(position);
                     }
                     //解决当前集不刷新的BUG
@@ -822,9 +825,6 @@ public class DetailActivity extends BaseActivity {
 
     private void refreshList() {
         try {
-            // 聚映 0.1.74：本轮的「定位首/尾集」意图先取出并清零，避免影响后续其它刷新
-            final int jyEdgeScroll = jyPendingEdgeScroll;
-            jyPendingEdgeScroll = 0;
             if (vodInfo.seriesMap.get(vodInfo.playFlag).size() <= vodInfo.getplayIndex()) {
                 vodInfo.playIndex = 0;
             }
@@ -894,13 +894,10 @@ public class DetailActivity extends BaseActivity {
                 @Override
                 public void run() {
                     if (jyPhone) {
-                        // 聚映 0.1.74：切排序后只做一次性定位（首/尾集），不动选中、不动播放集
-                        int edge = jyEdgeScroll;
-                        if (edge != 0) {
-                            List<VodInfo.VodSeries> cur = vodInfo == null || vodInfo.seriesMap == null
-                                    ? null : vodInfo.seriesMap.get(vodInfo.playFlag);
-                            int n = cur == null ? 0 : cur.size();
-                            if (n > 0) mGridView.scrollToPosition(edge < 0 ? 0 : n - 1);
+                        // 聚映 0.1.75：切排序后一律回到列表开头
+                        // 正序开头=第1集（最老），倒序开头=最新一集；只定位，不动选中、不动播放集
+                        if (jyEdgeHoldValid()) {
+                            jyJumpToHead();
                         } else {
                             // 手机端：把正在播放的那一集挪到选集带正中
                             jyCenterSeries(vodInfo == null ? 0 : vodInfo.getplayIndex());
@@ -1190,6 +1187,7 @@ public class DetailActivity extends BaseActivity {
                 }
                 vodInfo.playFlag = newFlag;
                 seriesFlagAdapter.notifyItemChanged(position);
+                jyClearEdgeHold();
                 refreshList();
             }
             seriesFlagFocus = itemView;
@@ -1801,8 +1799,9 @@ public class DetailActivity extends BaseActivity {
                 }
                 curItem.selected = true;
             }
-            // 聚映 0.1.74：正序 → 定位第 1 集；倒序 → 定位最后一集（只定位，不改选中/播放集）
-            jyPendingEdgeScroll = vodInfo.reverseSort ? 1 : -1;
+            // 聚映 0.1.75：正序/倒序都回到列表开头（只定位，不改选中/播放集）
+            jyEdgeHold = 1;
+            jyEdgeHoldAt = android.os.SystemClock.uptimeMillis();
             refreshList();
             insertVod(firstsourceKey, vodInfo);
             updateSortButtonText();
@@ -1810,6 +1809,64 @@ public class DetailActivity extends BaseActivity {
         } catch (Throwable th) {
             th.printStackTrace();
         }
+    }
+
+    /** 聚映 0.1.74：定位意图是否仍在生效（2 秒内），过期即失效，避免拖累后续刷新 */
+    private boolean jyEdgeHoldValid() {
+        return jyEdgeHold != 0
+                && (android.os.SystemClock.uptimeMillis() - jyEdgeHoldAt) < 2000L;
+    }
+
+    private void jyClearEdgeHold() {
+        jyEdgeHold = 0;
+    }
+
+    /**
+     * 聚映 0.1.75：把选集带回滚到列表开头。
+     * scrollToPosition 在 V7 布局管理器下不可靠（数据刚换、目标项还没布局时会被忽略，只挪了一格就停住），
+     * 所以直接按像素滚到最左，再用 0 号子项的真实坐标补一次对齐，隔 260ms 复校两拍防止被后续刷新改回。
+     */
+    private void jyJumpToHead() {
+        if (mGridView == null) return;
+        mGridView.scrollBy(-1000000, 0);
+        jyHeadAlign(0);
+    }
+
+    private void jyHeadAlign(final int pass) {
+        if (mGridView == null || !jyEdgeHoldValid()) return;
+        mGridView.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (mGridView == null || !jyEdgeHoldValid()) return;
+                View first = null;
+                for (int i = 0; i < mGridView.getChildCount(); i++) {
+                    View c = mGridView.getChildAt(i);
+                    if (c == null) continue;
+                    int p;
+                    try {
+                        p = mGridView.getChildAdapterPosition(c);
+                    } catch (Throwable th) {
+                        continue;
+                    }
+                    if (p == 0) {
+                        first = c;
+                        break;
+                    }
+                }
+                if (first != null) {
+                    int dx = first.getLeft() - mGridView.getPaddingLeft();
+                    if (Math.abs(dx) > 1) mGridView.scrollBy(dx, 0);
+                }
+                if (pass < 2) {
+                    mGridView.postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            jyHeadAlign(pass + 1);
+                        }
+                    }, 260);
+                }
+            }
+        }, 90);
     }
 
     /** 聚映 0.1.74：集数 ≤ 1 时隐藏「正序/倒序」，> 1 时恢复（电视端本就不显示） */
@@ -1907,6 +1964,7 @@ public class DetailActivity extends BaseActivity {
             if (seriesAdapter != null) seriesAdapter.notifyDataSetChanged();
             if (jyAllSeriesAdapter != null) jyAllSeriesAdapter.notifyDataSetChanged();
             closeAllPanel();
+            jyClearEdgeHold();
             jyCenterSeries(position);
             jumpToPlay();
         } catch (Throwable th) {
