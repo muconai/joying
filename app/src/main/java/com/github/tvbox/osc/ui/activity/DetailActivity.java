@@ -251,20 +251,6 @@ public class DetailActivity extends BaseActivity {
             jyNoDataPanel = findViewById(R.id.jyNoDataPanel);
             android.view.View back = findViewById(R.id.jyNoDataBack);
             if (back != null) back.setOnClickListener(v -> finish());
-            android.view.View homeBtn = findViewById(R.id.jyNoDataHome);
-            if (homeBtn != null) {
-                homeBtn.setOnClickListener(v -> {
-                    try {
-                        android.content.Intent it = new android.content.Intent(this, HomeActivity.class);
-                        it.addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP
-                                | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                        startActivity(it);
-                    } catch (Throwable th) {
-                        th.printStackTrace();
-                    }
-                    finish();
-                });
-            }
             android.view.View retry = findViewById(R.id.jyNoDataRetry);
             if (retry != null) {
                 retry.setOnClickListener(v -> {

@@ -264,6 +264,43 @@ public class FastSearchActivity extends BaseActivity {
         searchWordAdapter.setNewData(new ArrayList<>());
     }
 
+    /** 聚映 0.1.78：源名里的 emoji 会吃掉 2~3 个汉字宽，左栏装不下，展示和匹配都统一去掉 */
+    private String stripEmoji(String src) {
+        if (src == null) return "";
+        StringBuilder sb = new StringBuilder();
+        int i = 0;
+        while (i < src.length()) {
+            char c = src.charAt(i);
+            if (Character.isHighSurrogate(c) && i + 1 < src.length()) {
+                int cp = Character.toCodePoint(c, src.charAt(i + 1));
+                if (isEmojiCodePoint(cp)) {
+                    i += 2;
+                    continue;
+                }
+                sb.append(c).append(src.charAt(i + 1));
+                i += 2;
+                continue;
+            }
+            if (c == '\uFE0F' || c == '\u200D' || c == '\u20E3' || c == '\uFE0E') {
+                i++;
+                continue;
+            }
+            if (c >= 0x2600 && c <= 0x27BF) { // BMP 里的 ☀ ✨ ✔ 这类
+                i++;
+                continue;
+            }
+            sb.append(c);
+            i++;
+        }
+        return sb.toString().trim();
+    }
+
+    private boolean isEmojiCodePoint(int cp) {
+        return (cp >= 0x1F000 && cp <= 0x1FAFF)
+                || (cp >= 0x1F1E6 && cp <= 0x1F1FF)   // 区域旗帜
+                || (cp >= 0xE0020 && cp <= 0xE007F);  // tag 字符
+    }
+
     /** 聚映 0.1.78：顶栏/底栏外壳绑定 */
     private void bindJyChrome() {
         ImageView back = findViewById(R.id.jyFsBack);
@@ -587,8 +624,12 @@ public class FastSearchActivity extends BaseActivity {
                 continue;
             }
             siteKey.add(key);
-            String name = bean.getName();
-            if (name == null || name.isEmpty()) name = key;
+            String name = stripEmoji(bean.getName());
+            if (name == null || name.isEmpty()) name = stripEmoji(key);
+            if (name.isEmpty()) name = key;
+            while (this.spNames.containsKey(name)) {
+                name = name + "·";
+            }
             this.spNames.put(name, key);
             allRunCount.incrementAndGet();
         }

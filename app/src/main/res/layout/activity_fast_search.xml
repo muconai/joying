@@ -111,7 +111,7 @@
 
         <com.owen.tvrecyclerview.widget.TvRecyclerView
             android:id="@+id/mGridViewWord"
-            android:layout_width="96dp"
+            android:layout_width="108dp"
             android:layout_height="match_parent"
             android:clipChildren="false"
             android:clipToPadding="false"
