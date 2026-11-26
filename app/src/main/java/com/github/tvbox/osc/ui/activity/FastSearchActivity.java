@@ -63,7 +63,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * @description:
  */
 public class FastSearchActivity extends BaseActivity {
-    private LinearLayout llLayout;
+    private android.view.ViewGroup llLayout;
     private TextView mSearchTitle;
     private TvRecyclerView mGridView;
     private TvRecyclerView mGridViewFilter;
