@@ -163,6 +163,8 @@ public class DetailActivity extends BaseActivity {
     private TextView jySeriesAllBtn;
     /** 聚映 0.1.66：选集标题行的正序/倒序切换 */
     private TextView jySeriesSortBtn;
+    /** 聚映 0.1.74：切排序后一次性定位到首/尾集（-1 首集，+1 尾集，0 无）；只定位不改选中 */
+    private int jyPendingEdgeScroll = 0;
     /** 聚映 0.1.66：播放区按视频原始比例算高度，0 表示未知（默认按 16:9） */
     private float jyVideoRatio = 0f;
     private Runnable jyRatioPoll = null;
@@ -820,6 +822,9 @@ public class DetailActivity extends BaseActivity {
 
     private void refreshList() {
         try {
+            // 聚映 0.1.74：本轮的「定位首/尾集」意图先取出并清零，避免影响后续其它刷新
+            final int jyEdgeScroll = jyPendingEdgeScroll;
+            jyPendingEdgeScroll = 0;
             if (vodInfo.seriesMap.get(vodInfo.playFlag).size() <= vodInfo.getplayIndex()) {
                 vodInfo.playIndex = 0;
             }
@@ -868,6 +873,8 @@ public class DetailActivity extends BaseActivity {
             }
 
             List<VodSeriesGroup> seriesGroupList = getSeriesGroupList();
+            // 聚映 0.1.74：只有一集（没有下一集）时隐藏「正序/倒序」，选集行更清爽
+            jyUpdateSortBtnVisibility(list.size());
             if (jyPhone) {
                 // 手机端不分页：所有集数合并成一条横向选集带
                 if (mGridViewFlag != null) {
@@ -887,8 +894,17 @@ public class DetailActivity extends BaseActivity {
                 @Override
                 public void run() {
                     if (jyPhone) {
-                        // 手机端：把正在播放的那一集挪到选集带正中
-                        jyCenterSeries(vodInfo == null ? 0 : vodInfo.getplayIndex());
+                        // 聚映 0.1.74：切排序后只做一次性定位（首/尾集），不动选中、不动播放集
+                        int edge = jyEdgeScroll;
+                        if (edge != 0) {
+                            List<VodInfo.VodSeries> cur = vodInfo == null || vodInfo.seriesMap == null
+                                    ? null : vodInfo.seriesMap.get(vodInfo.playFlag);
+                            int n = cur == null ? 0 : cur.size();
+                            if (n > 0) mGridView.scrollToPosition(edge < 0 ? 0 : n - 1);
+                        } else {
+                            // 手机端：把正在播放的那一集挪到选集带正中
+                            jyCenterSeries(vodInfo == null ? 0 : vodInfo.getplayIndex());
+                        }
                     } else {
                         mGridView.scrollToPosition(vodInfo.playGroup);
                         mSeriesGroupView.scrollToPosition(vodInfo.playGroup);
@@ -1785,6 +1801,8 @@ public class DetailActivity extends BaseActivity {
                 }
                 curItem.selected = true;
             }
+            // 聚映 0.1.74：正序 → 定位第 1 集；倒序 → 定位最后一集（只定位，不改选中/播放集）
+            jyPendingEdgeScroll = vodInfo.reverseSort ? 1 : -1;
             refreshList();
             insertVod(firstsourceKey, vodInfo);
             updateSortButtonText();
@@ -1792,6 +1810,16 @@ public class DetailActivity extends BaseActivity {
         } catch (Throwable th) {
             th.printStackTrace();
         }
+    }
+
+    /** 聚映 0.1.74：集数 ≤ 1 时隐藏「正序/倒序」，> 1 时恢复（电视端本就不显示） */
+    private void jyUpdateSortBtnVisibility(int count) {
+        if (jySeriesSortBtn == null) return;
+        if (ScreenUtils.isTv(this)) {
+            jySeriesSortBtn.setVisibility(View.GONE);
+            return;
+        }
+        jySeriesSortBtn.setVisibility(count <= 1 ? View.GONE : View.VISIBLE);
     }
 
     private void jyUpdateSortBtnText() {

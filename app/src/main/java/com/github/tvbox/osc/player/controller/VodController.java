@@ -1150,13 +1150,19 @@ public class VodController extends BaseController {
         View g = findViewById(R.id.jyTimeGroup);
         if (g != null) g.setVisibility(portrait ? GONE : VISIBLE);
         // 聚映 0.1.73：横屏时前置摄像头孔位落在屏幕左侧居中，锁右移避开；竖屏保持原 12dp
+        // 聚映 0.1.74：竖屏 22dp 不变，横屏放大到 26dp（实机反馈横屏偏小）
         if (mLockView != null) {
             ViewGroup.LayoutParams lp = mLockView.getLayoutParams();
+            int size = xyz.doikki.videoplayer.util.PlayerUtils.dp2px(getContext(), portrait ? 22 : 26);
+            if (lp.width != size || lp.height != size) {
+                lp.width = size;
+                lp.height = size;
+            }
             if (lp instanceof ViewGroup.MarginLayoutParams) {
                 ((ViewGroup.MarginLayoutParams) lp).setMarginStart(
                         xyz.doikki.videoplayer.util.PlayerUtils.dp2px(getContext(), portrait ? 12 : 56));
-                mLockView.setLayoutParams(lp);
             }
+            mLockView.setLayoutParams(lp);
         }
     }
 
