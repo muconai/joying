@@ -1357,6 +1357,7 @@ public class HomeActivity extends BaseActivity {
         super.onResume();
         refreshHomeAvatar();
         registerAvatarReceiver();
+        jyCheckOpenMe(getIntent());
 
         // takagen99 : Switch to show / hide source title
         SourceBean home = ApiConfig.get().getHomeSourceBean();
@@ -1369,17 +1370,7 @@ public class HomeActivity extends BaseActivity {
             tvName.setText(R.string.app_name);
         }
 
-        // takagen99: Icon Placement
-        if (Hawk.get(HawkConfig.HOME_SEARCH_POSITION, true)) {
-            tvFind.setVisibility(View.VISIBLE);
-        } else {
-            tvFind.setVisibility(View.GONE);
-        }
-        if (Hawk.get(HawkConfig.HOME_MENU_POSITION, true)) {
-            tvMenu.setVisibility(View.VISIBLE);
-        } else {
-            tvMenu.setVisibility(View.GONE);
-        }
+        // 聚映 0.1.76：移除「首页图标」设置项后，搜索放大镜固定隐藏（搜索入口走搜索栏整条点击）
         mHandler.post(mRunnable);
     }
 
@@ -1511,6 +1502,24 @@ public class HomeActivity extends BaseActivity {
             tvDraw.setFocusable(true);
             tvMenu.setFocusable(true);
         }
+    }
+
+    /** 聚映 0.1.78：从聚合搜索页底栏「我的」跳回时，进来直接切个人中心 */
+    private void jyCheckOpenMe(Intent it) {
+        try {
+            if (it == null || !it.getBooleanExtra("jy_open_me", false)) return;
+            it.removeExtra("jy_open_me");
+            getWindow().getDecorView().postDelayed(this::openMePage, 240);
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        jyCheckOpenMe(intent);
     }
 
     @Override

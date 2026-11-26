@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 聚合搜索：左侧源筛选胶囊 -->
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/tvSearchSite"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_gravity="center_horizontal"
-    android:background="@drawable/shape_user_search"
-    android:ellipsize="marquee"
+    android:layout_height="34dp"
+    android:background="@drawable/jy_site_pill"
+    android:ellipsize="end"
     android:focusable="true"
-    android:marqueeRepeatLimit="marquee_forever"
-    android:padding="@dimen/vs_10"
+    android:gravity="center"
+    android:maxLines="1"
+    android:paddingLeft="10dp"
+    android:paddingRight="10dp"
     android:singleLine="true"
-    android:textAlignment="center"
-    android:textColor="@color/color_FFFFFF"
-    android:textSize="@dimen/ts_22" />
+    android:textColor="@color/jy_site_text"
+    android:textSize="12sp" />

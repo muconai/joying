@@ -14,9 +14,25 @@ public class FastListAdapter extends BaseQuickAdapter<String, BaseViewHolder> {
         super(R.layout.item_fast_search_site, new ArrayList<>());
     }
 
+    private String selectedName = null;
+
+    /** 聚映 0.1.78：左侧源胶囊的选中态（橙色填充 + 白字） */
+    public void setSelectedName(String name) {
+        // 只记录状态，不触发 notifyDataSetChanged：
+        // 该列表在 onChildViewAttachedToWindow 里会主动 requestFocus，
+        // 一旦重绑就会与焦点监听互相触发形成死循环，选中态由 Activity 直接刷可见子 View
+        this.selectedName = name;
+    }
+
+    public String getSelectedName() {
+        return selectedName;
+    }
+
     @Override
     protected void convert(BaseViewHolder helper, String item) {
         helper.setText(R.id.tvSearchSite, item);
+        View v = helper.getView(R.id.tvSearchSite);
+        v.setSelected(selectedName != null && selectedName.equals(item));
     }
 
 

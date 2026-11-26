@@ -2,8 +2,13 @@ package com.github.tvbox.osc.ui.activity;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.content.Context;
+import android.view.KeyEvent;
 import android.view.View;
-import android.view.animation.BounceInterpolator;// 添加选中放大效果
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -70,6 +75,10 @@ public class FastSearchActivity extends BaseActivity {
     private FastSearchAdapter searchAdapter;
     private FastSearchAdapter searchAdapterFilter;
     private FastListAdapter spListAdapter;
+    // 聚映 0.1.78：手机版外壳（顶栏搜索框 + 头像、底栏首页/我的）
+    private EditText etJyKeyword;
+    private TextView tvJyStat;
+    private ImageView jyFsAvatar;
     private String searchTitle = "";
     private HashMap<String, String> spNames;
     private boolean isFilterMode = false;
@@ -117,6 +126,7 @@ public class FastSearchActivity extends BaseActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        refreshFsAvatar();
         if (pauseRunnable != null && pauseRunnable.size() > 0) {
             searchExecutorService = Executors.newFixedThreadPool(5);
             allRunCount.set(pauseRunnable.size());
@@ -135,11 +145,13 @@ public class FastSearchActivity extends BaseActivity {
         mGridView = findViewById(R.id.mGridView);
         mGridViewWord = findViewById(R.id.mGridViewWord);
         mGridViewFilter = findViewById(R.id.mGridViewFilter);
+        bindJyChrome();
 
         mGridViewWord.setHasFixedSize(true);
         mGridViewWord.setLayoutManager(new V7LinearLayoutManager(this.mContext, 1, false));
         spListAdapter = new FastListAdapter();
         mGridViewWord.setAdapter(spListAdapter);
+        mGridViewWord.setSpacingWithMargins(0, dp(7));
 
 //        mGridViewWord.setFocusable(true);
 //        mGridViewWord.setOnFocusChangeListener(new View.OnFocusChangeListener() {
@@ -174,28 +186,12 @@ public class FastSearchActivity extends BaseActivity {
                 filterResult(spName);
             }
         });
-        // 添加选中放大效果
-        mGridView.setOnItemListener(new TvRecyclerView.OnItemListener() {
-            @Override
-            public void onItemPreSelected(TvRecyclerView parent, View itemView, int position) {
-                itemView.animate().scaleX(1.0f).scaleY(1.0f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
-            }
-
-            @Override
-            public void onItemSelected(TvRecyclerView parent, View itemView, int position) {
-                itemView.animate().scaleX(1.2f).scaleY(1.2f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
-            }
-
-            @Override
-            public void onItemClick(TvRecyclerView parent, View itemView, int position) {
-
-            }
-        });
         // mGridView.setHasFixedSize(true);
-        mGridView.setLayoutManager(new V7GridLayoutManager(this.mContext, isBaseOnWidth() ? 4 : 5));
+        mGridView.setLayoutManager(new V7GridLayoutManager(this.mContext, 2));
 
         searchAdapter = new FastSearchAdapter();
         mGridView.setAdapter(searchAdapter);
+        mGridView.setSpacingWithMargins(dp(12), dp(14));
 
         searchAdapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
             @Override
@@ -220,9 +216,10 @@ public class FastSearchActivity extends BaseActivity {
             }
         });
 
-        mGridViewFilter.setLayoutManager(new V7GridLayoutManager(this.mContext, isBaseOnWidth() ? 4 : 5));
+        mGridViewFilter.setLayoutManager(new V7GridLayoutManager(this.mContext, 2));
         searchAdapterFilter = new FastSearchAdapter();
         mGridViewFilter.setAdapter(searchAdapterFilter);
+        mGridViewFilter.setSpacingWithMargins(dp(12), dp(14));
         searchAdapterFilter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
             @Override
             public void onItemClick(BaseQuickAdapter adapter, View view, int position) {
@@ -263,11 +260,119 @@ public class FastSearchActivity extends BaseActivity {
         searchWordAdapter.setNewData(new ArrayList<>());
     }
 
+    /** 聚映 0.1.78：顶栏/底栏外壳绑定 */
+    private void bindJyChrome() {
+        ImageView back = findViewById(R.id.jyFsBack);
+        if (back != null) back.setOnClickListener(v -> finish());
+        etJyKeyword = findViewById(R.id.etJyKeyword);
+        tvJyStat = findViewById(R.id.tvJyStat);
+        jyFsAvatar = findViewById(R.id.jyFsAvatar);
+        TextView clear = findViewById(R.id.tvJyClear);
+        if (clear != null) {
+            clear.setOnClickListener(v -> {
+                if (etJyKeyword != null) {
+                    etJyKeyword.setText("");
+                    etJyKeyword.requestFocus();
+                    showKeyboard(etJyKeyword);
+                }
+            });
+        }
+        if (etJyKeyword != null) {
+            etJyKeyword.setOnEditorActionListener((v, actionId, event) -> {
+                if (actionId == EditorInfo.IME_ACTION_SEARCH
+                        || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
+                    String kw = v.getText().toString().trim();
+                    hideKeyboard(v);
+                    if (!kw.isEmpty()) {
+                        search(kw);
+                    }
+                    return true;
+                }
+                return false;
+            });
+        }
+        if (jyFsAvatar != null) {
+            refreshFsAvatar();
+            jyFsAvatar.setOnClickListener(v -> jumpActivity(HistoryFavActivity.class));
+        }
+        View tabHome = findViewById(R.id.tabJyHome);
+        View tabMe = findViewById(R.id.tabJyMe);
+        if (tabHome != null) {
+            tabHome.setSelected(true);
+            tabHome.setOnClickListener(v -> backToHome(false));
+        }
+        if (tabMe != null) {
+            tabMe.setOnClickListener(v -> backToHome(true));
+        }
+    }
+
+    private void refreshFsAvatar() {
+        if (jyFsAvatar == null) return;
+        try {
+            android.graphics.Bitmap bm = com.github.tvbox.osc.util.AvatarUtil.loadCircle(this, dp(36));
+            if (bm != null) {
+                jyFsAvatar.setImageBitmap(bm);
+            } else {
+                jyFsAvatar.setImageResource(R.drawable.jy_avatar_default);
+            }
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    /** 回主界面；openMe=true 时顺带切到个人中心 */
+    private void backToHome(boolean openMe) {
+        try {
+            Intent it = new Intent(this, HomeActivity.class);
+            it.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            if (openMe) it.putExtra("jy_open_me", true);
+            startActivity(it);
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+        finish();
+    }
+
+    private int dp(float v) {
+        return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private void showKeyboard(View v) {
+        try {
+            InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) imm.showSoftInput(v, InputMethodManager.SHOW_IMPLICIT);
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    private void hideKeyboard(View v) {
+        try {
+            InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) imm.hideSoftInputFromWindow(v.getWindowToken(), 0);
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    /** 左侧源胶囊选中态：直接刷可见子 View，避免 notifyDataSetChanged 触发焦点回弹 */
+    private void markSelectedSite(String name) {
+        if (spListAdapter != null) spListAdapter.setSelectedName(name);
+        if (mGridViewWord == null) return;
+        for (int i = 0; i < mGridViewWord.getChildCount(); i++) {
+            View child = mGridViewWord.getChildAt(i);
+            if (!(child instanceof TextView)) continue;
+            CharSequence txt = ((TextView) child).getText();
+            child.setSelected(name != null && txt != null && name.contentEquals(txt));
+        }
+    }
+
     private void initViewModel() {
         sourceViewModel = new ViewModelProvider(this).get(SourceViewModel.class);
     }
 
     private void filterResult(String spName) {
+        markSelectedSite(spName);
         if (spName == getString(R.string.fs_show_all)) {
             mGridView.setVisibility(View.VISIBLE);
             mGridViewFilter.setVisibility(View.GONE);
@@ -334,6 +439,7 @@ public class FastSearchActivity extends BaseActivity {
         Intent intent = getIntent();
         if (intent != null && intent.hasExtra("title")) {
             String title = intent.getStringExtra("title");
+            if (etJyKeyword != null) etJyKeyword.setText(title);
             showLoading();
             search(title);
         }
@@ -354,6 +460,10 @@ public class FastSearchActivity extends BaseActivity {
 //            mSearchTitle.setText(String.format(getString(R.string.fs_results) + " : %d/%d", finishedCount, spNames.size()));
             finishedCount = searchAdapter.getData().size();
             mSearchTitle.setText(String.format(getString(R.string.fs_results) + " : %d", finishedCount));
+            if (tvJyStat != null) {
+                int sources = spNames == null ? 0 : spNames.size();
+                tvJyStat.setText(finishedCount + " 条 · 已聚合 " + sources + " 个数据源");
+            }
         }
         if (event.type == RefreshEvent.TYPE_SEARCH_RESULT) {
             try {
@@ -373,6 +483,7 @@ public class FastSearchActivity extends BaseActivity {
         cancel();
         showLoading();
         this.searchTitle = title;
+        if (etJyKeyword != null) etJyKeyword.setText(title);
         fenci();
         mGridView.setVisibility(View.INVISIBLE);
         mGridViewFilter.setVisibility(View.GONE);

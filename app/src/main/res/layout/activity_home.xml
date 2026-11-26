@@ -40,7 +40,8 @@
                 android:layout_height="18dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:src="@drawable/hm_search" />
+                android:src="@drawable/hm_search"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/tvSearchHint"

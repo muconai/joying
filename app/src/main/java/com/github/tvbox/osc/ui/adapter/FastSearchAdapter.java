@@ -1,6 +1,7 @@
 package com.github.tvbox.osc.ui.adapter;
 
 import android.text.TextUtils;
+import android.view.View;
 import android.widget.ImageView;
 
 import com.chad.library.adapter.base.BaseQuickAdapter;
@@ -8,32 +9,37 @@ import com.chad.library.adapter.base.BaseViewHolder;
 import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.api.ApiConfig;
 import com.github.tvbox.osc.bean.Movie;
-import com.github.tvbox.osc.util.DefaultConfig;
 import com.github.tvbox.osc.util.ImgUtil;
 
 import java.util.ArrayList;
 
-import me.jessyan.autosize.utils.AutoSizeUtils;
-
+/**
+ * 聚映 0.1.78：聚合搜索结果改为竖版卡片（item_fast_search_card），两列布局
+ */
 public class FastSearchAdapter extends BaseQuickAdapter<Movie.Video, BaseViewHolder> {
     public FastSearchAdapter() {
-        super(R.layout.item_search, new ArrayList<>());
+        super(R.layout.item_fast_search_card, new ArrayList<>());
     }
 
     @Override
     protected void convert(BaseViewHolder helper, Movie.Video item) {
-
-        // with preview
         helper.setText(R.id.tvName, item.name);
-        helper.setText(R.id.tvSite, ApiConfig.get().getSource(item.sourceKey).getName());
-        helper.setVisible(R.id.tvNote, item.note != null && !item.note.isEmpty());
+        String siteName = "";
+        try {
+            siteName = ApiConfig.get().getSource(item.sourceKey).getName();
+        } catch (Throwable ignored) {
+        }
+        helper.setText(R.id.tvSite, siteName);
+        View note = helper.getView(R.id.tvNote);
         if (item.note != null && !item.note.isEmpty()) {
+            note.setVisibility(View.VISIBLE);
             helper.setText(R.id.tvNote, item.note);
+        } else {
+            note.setVisibility(View.INVISIBLE);
         }
         ImageView ivThumb = helper.getView(R.id.ivThumb);
         if (!TextUtils.isEmpty(item.pic)) {
-            // takagen99 : Use Glide instead
-            ImgUtil.load(item.pic, ivThumb, 14);
+            ImgUtil.load(item.pic, ivThumb, 10);
         } else {
             ivThumb.setImageResource(R.drawable.img_loading_placeholder);
         }

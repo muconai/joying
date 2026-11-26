@@ -1,78 +1,133 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 聚合搜索页面 -->
+<!-- 聚合搜索页面 手机浅色版（0.1.78：补顶栏搜索框+头像、底栏首页/我的） -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@drawable/jy_bg_gradient"
     android:orientation="vertical">
 
+    <!-- 顶栏：返回 + 搜索框 + 头像 -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="@dimen/vs_50"
-        android:layout_marginTop="@dimen/vs_10"
-        android:layout_marginBottom="@dimen/vs_10"
-        android:paddingLeft="20mm">
+        android:layout_height="56dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp">
 
-        <TextView
-            android:id="@+id/mSearchTitle"
-            android:layout_width="@dimen/vs_300"
-            android:layout_height="match_parent"
-            android:layout_gravity="center_horizontal"
-            android:paddingTop="@dimen/vs_10"
-            android:shadowColor="@color/color_FF000000"
-            android:shadowDx="0"
-            android:shadowDy="0"
-            android:shadowRadius="5"
-            android:text="搜索(0/0)"
-            android:textAlignment="center"
-            android:textColor="@android:color/white"
-            android:textSize="@dimen/ts_22"
-            android:textStyle="bold" />
-
-        <com.owen.tvrecyclerview.widget.TvRecyclerView
-            android:id="@+id/mGridViewWordFenci"
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/vs_50"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            app:tv_horizontalSpacingWithMargins="@dimen/vs_5"
-            app:tv_selectedItemIsCentered="true"
-            app:tv_verticalSpacingWithMargins="@dimen/vs_5" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="horizontal">
+        <ImageView
+            android:id="@+id/jyFsBack"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="@drawable/jy_ic_round_btn"
+            android:padding="8dp"
+            android:src="@drawable/jy_ic_back" />
 
         <LinearLayout
-            android:id="@+id/llWord"
-            android:layout_width="@dimen/vs_300"
-            android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:paddingLeft="20mm"
-            android:paddingBottom="@dimen/vs_20">
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/jy_search_box"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="14dp"
+            android:paddingRight="6dp">
 
-            <com.owen.tvrecyclerview.widget.TvRecyclerView
-                android:id="@+id/mGridViewWord"
-                android:layout_width="match_parent"
+            <EditText
+                android:id="@+id/etJyKeyword"
+                android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:clipChildren="false"
-                android:clipToPadding="false"
-                android:focusable="true"
-                app:tv_horizontalSpacingWithMargins="@dimen/vs_5"
-                app:tv_selectedItemIsCentered="true"
-                app:tv_verticalSpacingWithMargins="@dimen/vs_5" />
+                android:layout_weight="1"
+                android:background="@null"
+                android:hint="搜索片名、演员、导演"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLines="1"
+                android:padding="0dp"
+                android:singleLine="true"
+                android:textColor="@color/jy_text"
+                android:textColorHint="@color/jy_text_sub"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tvJyClear"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:gravity="center"
+                android:text="×"
+                android:textColor="@color/jy_text_sub"
+                android:textSize="18sp" />
         </LinearLayout>
 
-        <LinearLayout
-            android:id="@+id/llLayout"
-            android:layout_width="match_parent"
+        <ImageView
+            android:id="@+id/jyFsAvatar"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="10dp"
+            android:scaleType="centerCrop"
+            android:src="@drawable/jy_avatar_default" />
+    </LinearLayout>
+
+    <!-- 统计行 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="16dp"
+        android:paddingTop="2dp"
+        android:paddingRight="16dp"
+        android:paddingBottom="8dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="搜索结果"
+            android:textColor="@color/jy_text"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvJyStat"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:text=""
+            android:textColor="@color/jy_text_sub"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <!-- 主体：左源筛选 + 右结果 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <com.owen.tvrecyclerview.widget.TvRecyclerView
+            android:id="@+id/mGridViewWord"
+            android:layout_width="96dp"
             android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:paddingLeft="@dimen/vs_20"
-            android:paddingBottom="@dimen/vs_20"
-            android:paddingRight="@dimen/vs_20">
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:focusable="true"
+            android:paddingLeft="14dp"
+            android:paddingRight="6dp"
+            app:tv_selectedItemIsCentered="false" />
+
+        <FrameLayout
+            android:id="@+id/llLayout"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:paddingLeft="8dp"
+            android:paddingRight="12dp"
+            android:paddingBottom="8dp">
 
             <com.owen.tvrecyclerview.widget.TvRecyclerView
                 android:id="@+id/mGridView"
@@ -81,10 +136,7 @@
                 android:clipChildren="false"
                 android:clipToPadding="false"
                 android:visibility="invisible"
-                android:padding="@dimen/vs_40"
-                app:tv_horizontalSpacingWithMargins="@dimen/vs_30"
-                app:tv_selectedItemIsCentered="true"
-                app:tv_verticalSpacingWithMargins="@dimen/vs_30" />
+                app:tv_selectedItemIsCentered="false" />
 
             <com.owen.tvrecyclerview.widget.TvRecyclerView
                 android:id="@+id/mGridViewFilter"
@@ -93,13 +145,81 @@
                 android:clipChildren="false"
                 android:clipToPadding="false"
                 android:visibility="invisible"
-                android:paddingTop="@dimen/vs_40"
-                android:paddingLeft="@dimen/vs_50"
-                app:tv_horizontalSpacingWithMargins="@dimen/vs_5"
-                app:tv_selectedItemIsCentered="true"
-                app:tv_verticalSpacingWithMargins="@dimen/vs_55" />
-        </LinearLayout>
-
+                app:tv_selectedItemIsCentered="false" />
+        </FrameLayout>
     </LinearLayout>
 
+    <!-- 底栏：首页 / 我的（与首页一致） -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:background="#FAFFFFFF"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:id="@+id/tabJyHome"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/jy_ic_home"
+                android:tint="@color/jy_tab_tint" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:duplicateParentState="true"
+                android:text="首页"
+                android:textColor="@color/jy_tab_text"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/tabJyMe"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/jy_ic_person"
+                android:tint="@color/jy_tab_tint" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:duplicateParentState="true"
+                android:text="我的"
+                android:textColor="@color/jy_tab_text"
+                android:textSize="11sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- 兼容旧逻辑保留的隐藏控件 -->
+    <TextView
+        android:id="@+id/mSearchTitle"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone" />
+
+    <com.owen.tvrecyclerview.widget.TvRecyclerView
+        android:id="@+id/mGridViewWordFenci"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone" />
 </LinearLayout>
