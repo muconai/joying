@@ -165,6 +165,8 @@ public class DetailActivity extends BaseActivity {
     private TextView jySeriesSortBtn;
     /** 聚映 0.1.74：切排序后的定位意图（-1 首集，+1 尾集，0 无）；只定位不改选中 */
     private int jyEdgeHold = 0;
+    /** 聚映 0.1.76：切排序回到列表开头后，若用户没操作，延时自动滑回播放集居中 */
+    private Runnable jyEdgeReturnTask = null;
     /** 该意图的生效时间窗，过期自动失效，避免影响之后无关的刷新 */
     private long jyEdgeHoldAt = 0L;
     /** 聚映 0.1.66：播放区按视频原始比例算高度，0 表示未知（默认按 16:9） */
@@ -383,6 +385,14 @@ public class DetailActivity extends BaseActivity {
         tvPlayUrl = findViewById(R.id.tvPlayUrl);
         mEmptyPlayList = findViewById(R.id.mEmptyPlaylist);
         mGridView = findViewById(R.id.mGridView);
+        // 聚映 0.1.76：用户自己动了选集带就不再做「自动回播放集居中」
+        mGridView.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, android.view.MotionEvent event) {
+                if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) jyCancelEdgeReturn();
+                return false;
+            }
+        });
         mGridView.setHasFixedSize(false);
         mGridViewLayoutMgr = new V7GridLayoutManager(this.mContext, 6);
         mGridView.setLayoutManager(new V7LinearLayoutManager(this.mContext, 0, false));
@@ -718,6 +728,7 @@ public class DetailActivity extends BaseActivity {
                         vodInfo.playGroup = GroupIndex;
                         reload = true;
                         jyClearEdgeHold();
+                        jyCancelEdgeReturn();
                         if (jyPhone) jyCenterSeries(position);
                     }
                     //解决当前集不刷新的BUG
@@ -1188,6 +1199,7 @@ public class DetailActivity extends BaseActivity {
                 vodInfo.playFlag = newFlag;
                 seriesFlagAdapter.notifyItemChanged(position);
                 jyClearEdgeHold();
+                jyCancelEdgeReturn();
                 refreshList();
             }
             seriesFlagFocus = itemView;
@@ -1459,6 +1471,7 @@ public class DetailActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
+        jyCancelEdgeReturn();
         super.onDestroy();
         // 注销广播接收器
         if (mHomeKeyReceiver != null) {
@@ -1830,6 +1843,33 @@ public class DetailActivity extends BaseActivity {
         if (mGridView == null) return;
         mGridView.scrollBy(-1000000, 0);
         jyHeadAlign(0);
+        jyScheduleEdgeReturn();
+    }
+
+    /** 聚映 0.1.76：3 秒内用户没点选集、也没自己滑选集带，就回到正在播放那一集居中 */
+    private void jyScheduleEdgeReturn() {
+        if (mGridView == null || jyEdgeReturnTask != null) return;
+        jyEdgeReturnTask = new Runnable() {
+            @Override
+            public void run() {
+                jyEdgeReturnTask = null;
+                try {
+                    if (isFinishing() || mGridView == null || vodInfo == null) return;
+                    jyEdgeHold = 0;
+                    jyCenterSeries(Math.max(vodInfo.getplayIndex(), 0));
+                } catch (Throwable th) {
+                    th.printStackTrace();
+                }
+            }
+        };
+        mGridView.postDelayed(jyEdgeReturnTask, 3000L);
+    }
+
+    private void jyCancelEdgeReturn() {
+        if (jyEdgeReturnTask != null && mGridView != null) {
+            mGridView.removeCallbacks(jyEdgeReturnTask);
+        }
+        jyEdgeReturnTask = null;
     }
 
     private void jyHeadAlign(final int pass) {
@@ -1965,6 +2005,7 @@ public class DetailActivity extends BaseActivity {
             if (jyAllSeriesAdapter != null) jyAllSeriesAdapter.notifyDataSetChanged();
             closeAllPanel();
             jyClearEdgeHold();
+            jyCancelEdgeReturn();
             jyCenterSeries(position);
             jumpToPlay();
         } catch (Throwable th) {
