@@ -106,7 +106,7 @@ public class SearchActivity extends BaseActivity {
     private PinyinAdapter wordAdapter;
     private String searchTitle = "";
     private TextView filterBtn;
-    private TextView tvScopeHint;
+    private TextView tvSearchMode;
     private JySearchScopeDialog scopeDialog;
 
     private RelativeLayout searchTips;
@@ -212,7 +212,8 @@ public class SearchActivity extends BaseActivity {
         etSearch = findViewById(R.id.etSearch);
         tvSearch = findViewById(R.id.tvSearch);
         filterBtn = findViewById(R.id.filterBtn);
-        tvScopeHint = findViewById(R.id.tvScopeHint);
+        tvSearchMode = findViewById(R.id.tvSearchMode);
+        tvSearchMode.setOnClickListener(v -> toggleSearchMode());
         tHotSearchText = findViewById(R.id.mHotSearch_text);
         searchTips = findViewById(R.id.search_tips);
         jyResultCount = findViewById(R.id.jyResultCount);
@@ -237,7 +238,7 @@ public class SearchActivity extends BaseActivity {
                 String[] split = keyword.split("\uFEFF");
                 keyword = split[split.length - 1];
                 etSearch.setText(keyword);
-                if (Hawk.get(HawkConfig.FAST_SEARCH_MODE, false)) {
+                if (isFastMode()) {
                     openFastSearch(keyword);
                 } else {
                     search(keyword);
@@ -438,6 +439,7 @@ public class SearchActivity extends BaseActivity {
         filterBtn.setOnClickListener(v -> openScopeDialog());
         initHistoryChipsStyle();
         updateScopeButton();
+        applySearchMode();
     }
 
     /** 聚映：搜索历史标签尺寸已内置在 JyTagFlowLayout 里（30dp 高 / 6dp 圆角 / 13sp） */
@@ -447,6 +449,29 @@ public class SearchActivity extends BaseActivity {
         } catch (Throwable th) {
             th.printStackTrace();
         }
+    }
+
+    /** 聚映 0.1.78：当前是否聚合搜索模式（记住上次选择） */
+    private boolean isFastMode() {
+        return Hawk.get(HawkConfig.FAST_SEARCH_MODE, false);
+    }
+
+    /** 聚映 0.1.78：胶囊文字跟着状态走，聚合态橙底白字并隐藏范围胶囊 */
+    private void applySearchMode() {
+        try {
+            boolean fast = isFastMode();
+            tvSearchMode.setText(fast ? "聚合搜索 ⇄" : "普通搜索 ⇄");
+            tvSearchMode.setSelected(fast);
+            filterBtn.setVisibility(fast ? View.GONE : View.VISIBLE);
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    private void toggleSearchMode() {
+        boolean fast = !isFastMode();
+        Hawk.put(HawkConfig.FAST_SEARCH_MODE, fast);
+        applySearchMode();
     }
 
     private int scopeOf() {
@@ -469,20 +494,12 @@ public class SearchActivity extends BaseActivity {
             int scope = scopeOf();
             if (scope == JySearchScopeDialog.SCOPE_ALL) {
                 filterBtn.setText("全局搜索 ▾");
-                tvScopeHint.setText("在 " + searchableCount() + " 个源里一起搜");
             } else if (scope == JySearchScopeDialog.SCOPE_HOME) {
                 SourceBean home = ApiConfig.get().getHomeSourceBean();
                 String name = home == null ? "默认源" : home.getName();
-                filterBtn.setText("单站搜索 ▾");
-                tvScopeHint.setText("只在「" + name + "」里搜");
+                filterBtn.setText(name.length() > 6 ? name.substring(0, 6) + "… ▾" : name + " ▾");
             } else {
-                int checked = mCheckSources == null ? 0 : mCheckSources.size();
                 filterBtn.setText("自定义范围 ▾");
-                if (checked > 0) {
-                    tvScopeHint.setText("在勾选的 " + checked + " 个源里搜");
-                } else {
-                    tvScopeHint.setText("未勾选站点，等于全局");
-                }
             }
         } catch (Throwable th) {
             th.printStackTrace();
@@ -561,7 +578,7 @@ public class SearchActivity extends BaseActivity {
             return;
         }
         hideSystemKeyBoard();
-        if (Hawk.get(HawkConfig.FAST_SEARCH_MODE, false)) {
+        if (isFastMode()) {
             openFastSearch(kw);
         } else {
             search(kw);
@@ -586,7 +603,7 @@ public class SearchActivity extends BaseActivity {
             @Override
             public void onTagClick(String content) {
                 etSearch.setText(content);
-                if (Hawk.get(HawkConfig.FAST_SEARCH_MODE, false)) {
+                if (isFastMode()) {
                     openFastSearch(content);
                 } else {
                     search(content);
@@ -656,7 +673,7 @@ public class SearchActivity extends BaseActivity {
         if (intent != null && intent.hasExtra("title")) {
             String title = intent.getStringExtra("title");
             showLoading();
-            if (Hawk.get(HawkConfig.FAST_SEARCH_MODE, false)) {
+            if (isFastMode()) {
                 openFastSearch(title);
             } else {
                 search(title);
@@ -714,7 +731,7 @@ public class SearchActivity extends BaseActivity {
         if (event.type == ServerEvent.SERVER_SEARCH) {
             String title = (String) event.obj;
             showLoading();
-            if (Hawk.get(HawkConfig.FAST_SEARCH_MODE, false)) {
+            if (isFastMode()) {
                 openFastSearch(title);
             } else {
                 search(title);

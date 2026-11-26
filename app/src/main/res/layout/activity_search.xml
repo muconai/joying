@@ -87,8 +87,23 @@
         android:paddingRight="16dp"
         android:paddingBottom="10dp">
 
+        <!-- 聚映 0.1.78：普通/聚合搜索模式开关（点击切换，文字跟着状态走） -->
+        <TextView
+            android:id="@+id/tvSearchMode"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:background="@drawable/jy_chip_bg"
+            android:gravity="center"
+            android:paddingLeft="12dp"
+            android:paddingRight="12dp"
+            android:singleLine="true"
+            android:text="普通搜索 ⇄"
+            android:textColor="@color/jy_mode_text"
+            android:textSize="12sp" />
+
         <TextView
             android:id="@+id/filterBtn"
+            android:layout_marginLeft="8dp"
             android:layout_width="wrap_content"
             android:layout_height="30dp"
             android:background="@drawable/jy_chip_bg"
@@ -101,17 +116,7 @@
             android:textColor="@color/jy_chip_text"
             android:textSize="12sp" />
 
-        <TextView
-            android:id="@+id/tvScopeHint"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="8dp"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:singleLine="true"
-            android:text=""
-            android:textColor="@color/jy_text_sub"
-            android:textSize="11sp" />
+
     </LinearLayout>
 
     <LinearLayout
