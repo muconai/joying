@@ -7,10 +7,10 @@
     android:focusable="true"
     android:orientation="vertical">
 
-    <ImageView
+    <com.github.tvbox.osc.ui.widget.JyRatioImageView
         android:id="@+id/ivThumb"
         android:layout_width="match_parent"
-        android:layout_height="176dp"
+        android:layout_height="wrap_content"
         android:background="#E7D8C9"
         android:scaleType="centerCrop" />
 

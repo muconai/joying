@@ -152,6 +152,43 @@ public class ImgUtil {
         }
     }
 
+    /**
+     * 聚映 0.1.78j：封面专用加载。
+     * 老 load() 在成功后会把 scaleType 改成 FIT_XY（源站图片比例和框不一致时就会被拉伸），
+     * 这里改成保持 CENTER_CROP——位图始终按框裁切，任何比例都不会变形。
+     */
+    public static void loadCover(String url, ImageView view, int roundingRadius) {
+        view.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        if (TextUtils.isEmpty(url)) {
+            view.setTag(R.id.jy_pic_tag, null);
+            view.setImageResource(R.drawable.img_loading_placeholder);
+            return;
+        }
+        Object loadingUrl = getUrl(url);
+        Object shown = view.getTag(R.id.jy_pic_tag);
+        if (shown != null && shown.equals(loadingUrl) && view.getDrawable() != null) {
+            return;
+        }
+        view.setTag(R.id.jy_pic_tag, loadingUrl);
+        if (roundingRadius <= 0) roundingRadius = 1;
+        RequestOptions requestOptions = new RequestOptions()
+                .format(DecodeFormat.PREFER_RGB_565)
+                .diskCacheStrategy(getDiskCacheStrategy(4))
+                .dontAnimate()
+                .transform(new CenterCrop(), new RoundedCorners(roundingRadius));
+        try {
+            Glide.with(App.getInstance())
+                    .asBitmap()
+                    .load(loadingUrl)
+                    .error(R.drawable.img_loading_placeholder)
+                    .placeholder(R.drawable.img_loading_placeholder)
+                    .apply(requestOptions)
+                    .into(view);
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
     public static void load(String url, ImageView view, int roundingRadius, int newWidth, int newHeight) {
         view.setScaleType(ImageView.ScaleType.CENTER);
         if (TextUtils.isEmpty(url)) {
