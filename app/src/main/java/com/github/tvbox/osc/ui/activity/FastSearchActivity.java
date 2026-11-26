@@ -31,7 +31,10 @@ import com.github.tvbox.osc.ui.adapter.FastListAdapter;
 import com.github.tvbox.osc.ui.adapter.FastSearchAdapter;
 import com.github.tvbox.osc.ui.adapter.SearchWordAdapter;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
+import com.github.tvbox.osc.util.HawkConfig;
+import com.github.tvbox.osc.util.JyNameMatch;
 import com.github.tvbox.osc.util.SearchHelper;
+import com.github.tvbox.osc.util.SettingsUtil;
 import com.github.tvbox.osc.viewmodel.SourceViewModel;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
@@ -82,6 +85,10 @@ public class FastSearchActivity extends BaseActivity {
     private ImageView jyFsAvatar;
     private TextView jyFsMode;
     private String searchTitle = "";
+    /** 聚映 0.1.78i：真正发给源站的关键词（去「第X季/期/集」后的主标题），与普通搜索页同口径 */
+    private String jySourceKey = "";
+    /** 聚映 0.1.78i：已收进来的结果去重（片名 + 源），避免同一源重试时重复追加 */
+    private final java.util.HashSet<String> jyShown = new java.util.HashSet<>();
     private HashMap<String, String> spNames;
     private boolean isFilterMode = false;
     private String searchFilterKey = "";    // 过滤的key
@@ -442,7 +449,7 @@ public class FastSearchActivity extends BaseActivity {
             return;
         }
         String key = spNames.get(spName);
-        if (key.isEmpty()) return;
+        if (key == null || key.isEmpty()) return;
 
         if (searchFilterKey == key) return;
         searchFilterKey = key;
@@ -554,6 +561,10 @@ public class FastSearchActivity extends BaseActivity {
         if (etJyKeyword != null) hideKeyboard(etJyKeyword);
         showLoading();
         this.searchTitle = title;
+        // 聚映 0.1.78i：与普通搜索页同口径——源站只收主标题，季期号留在本地做打分
+        String[] tk = JyNameMatch.tokens(title);
+        this.jySourceKey = (tk[0] != null && tk[0].length() >= 2) ? tk[0] : title;
+        com.github.tvbox.osc.util.JoyingLog.log("搜索", "聚合开始「" + title + "」发源关键词=「" + jySourceKey + "」");
 
         // 先停掉上一轮的检索线程和 JS，再清状态，避免两次搜索的结果互相串
         try {
@@ -567,6 +578,7 @@ public class FastSearchActivity extends BaseActivity {
         }
         pauseRunnable = null;
         quickSearchWord.clear();
+        jyShown.clear();
 
         mGridView.setVisibility(View.INVISIBLE);
         mGridViewFilter.setVisibility(View.GONE);
@@ -606,23 +618,61 @@ public class FastSearchActivity extends BaseActivity {
             allRunCount.set(0);
         }
         searchExecutorService = Executors.newFixedThreadPool(5);
-        List<SourceBean> searchRequestList = new ArrayList<>();
+        List<SourceBean> allSources = new ArrayList<>();
         // 聚映 0.1.78：配置为空 / 首页源为空时这里曾经会塞进 null，
         // 后面的 bean.isSearchable() 直接 NPE 闪退，这里逐层判空再收口
         SourceBean home = null;
         try {
             if (ApiConfig.get() != null) {
                 if (ApiConfig.get().getSourceBeanList() != null) {
-                    searchRequestList.addAll(ApiConfig.get().getSourceBeanList());
+                    allSources.addAll(ApiConfig.get().getSourceBeanList());
                 }
                 home = ApiConfig.get().getHomeSourceBean();
             }
         } catch (Throwable th) {
             th.printStackTrace();
         }
+
+        // 聚映 0.1.78i：聚合页也要认范围胶囊（全局 / 默认源 / 自定义范围），
+        // 之前一律全源通搜，从「默认源」切过来会突然从 1 个源变几十个源，结果对不上
+        String sKey = "";
+        try {
+            sKey = (String) SettingsUtil.hkGet(HawkConfig.SEARCH_FILTER_KEY, "");
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+        if (sKey == null) sKey = "";
+        boolean homeOnly = "filter__home".equals(sKey);
+        SourceBean singleSource = null;
+        if (!homeOnly && !sKey.isEmpty()) {
+            try {
+                singleSource = ApiConfig.get().getSource(sKey);
+            } catch (Throwable th) {
+                th.printStackTrace();
+            }
+        }
+
+        List<SourceBean> searchRequestList;
+        boolean homeSearchable = home != null;
         if (home != null) {
-            searchRequestList.remove(home);
-            searchRequestList.add(0, home);
+            try {
+                homeSearchable = home.isSearchable();
+            } catch (Throwable ignored) {
+            }
+        }
+        if (homeOnly && homeSearchable) {
+            searchRequestList = new ArrayList<>();
+            searchRequestList.add(home);
+        } else if (singleSource != null) {
+            searchRequestList = new ArrayList<>();
+            searchRequestList.add(singleSource);
+        } else {
+            // 全局：原列表 + 首页源置顶；默认源不可搜时也退化成全局，与普通页一致
+            searchRequestList = allSources;
+            if (home != null) {
+                searchRequestList.remove(home);
+                searchRequestList.add(0, home);
+            }
         }
 
         ArrayList<String> siteKey = new ArrayList<>();
@@ -642,7 +692,7 @@ public class FastSearchActivity extends BaseActivity {
             if (!searchable) {
                 continue;
             }
-            if (mCheckSources != null && !mCheckSources.containsKey(key)) {
+            if (!homeOnly && mCheckSources != null && !mCheckSources.containsKey(key)) {
                 continue;
             }
             siteKey.add(key);
@@ -667,7 +717,7 @@ public class FastSearchActivity extends BaseActivity {
                 @Override
                 public void run() {
                     try {
-                        sourceViewModel.getSearch(key, searchTitle);
+                        sourceViewModel.getSearch(key, jySourceKey);
                     } catch (Exception e) {
 
                     }
@@ -706,8 +756,16 @@ public class FastSearchActivity extends BaseActivity {
         String lastSourceKey = "";
 
         if (absXml != null && absXml.movie != null && absXml.movie.videoList != null && absXml.movie.videoList.size() > 0) {
-            List<Movie.Video> data = new ArrayList<>();
+            // 聚映 0.1.78i：与普通搜索页同口径——和关键词无关的结果直接丢，
+            // 之前是源站吐什么就全塞什么，「短剧｜小猫」这类按单字模糊命中的源
+            // 能把「假面危情」「我本将心向明月」全推上来，看着就是"搜的东西完全不相关"
+            final String[] tk = JyNameMatch.tokens(searchTitle);
+            final List<Movie.Video> data = new ArrayList<>();
             for (Movie.Video video : absXml.movie.videoList) {
+                if (video == null || video.name == null) continue;
+                if (!searchTitle.isEmpty() && JyNameMatch.score(video.name, tk) <= 0) continue;
+                String dedupeKey = JyNameMatch.norm(video.name) + "|" + video.sourceKey;
+                if (!jyShown.add(dedupeKey)) continue;
                 data.add(video);
                 if (!resultVods.containsKey(video.sourceKey)) {
                     resultVods.put(video.sourceKey, new ArrayList<Movie.Video>());
@@ -718,13 +776,22 @@ public class FastSearchActivity extends BaseActivity {
                 }
             }
 
-            if (searchAdapter.getData().size() > 0) {
-                searchAdapter.addData(data);
-            } else {
-                showSuccess();
-                if (!isFilterMode)
-                    mGridView.setVisibility(View.VISIBLE);
-                searchAdapter.setNewData(data);
+            if (!data.isEmpty()) {
+                // 本批按相关度从高到低插入，避免「命中主标题的」被弱匹配压在下面
+                java.util.Collections.sort(data, new java.util.Comparator<Movie.Video>() {
+                    @Override
+                    public int compare(Movie.Video a, Movie.Video b) {
+                        return Integer.compare(JyNameMatch.score(b.name, tk), JyNameMatch.score(a.name, tk));
+                    }
+                });
+                if (searchAdapter.getData().size() > 0) {
+                    searchAdapter.addData(data);
+                } else {
+                    showSuccess();
+                    if (!isFilterMode)
+                        mGridView.setVisibility(View.VISIBLE);
+                    searchAdapter.setNewData(data);
+                }
             }
         }
 
