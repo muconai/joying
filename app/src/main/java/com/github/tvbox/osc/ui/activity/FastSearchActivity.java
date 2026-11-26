@@ -77,6 +77,7 @@ public class FastSearchActivity extends BaseActivity {
     private FastListAdapter spListAdapter;
     // 聚映 0.1.78：手机版外壳（顶栏搜索框 + 头像、底栏首页/我的）
     private EditText etJyKeyword;
+    private boolean jySearching = false;
     private TextView tvJyStat;
     private ImageView jyFsAvatar;
     private String searchTitle = "";
@@ -165,7 +166,10 @@ public class FastSearchActivity extends BaseActivity {
                 child.setFocusable(true);
                 child.setOnFocusChangeListener(focusChangeListener);
                 TextView t = (TextView) child;
-                if (t.getText() == getString(R.string.fs_show_all)) {
+                // 聚映 0.1.78：正在输入关键词时不抢焦点，避免打字途中被"全部显示"抢走焦点、键盘自动收起
+                boolean typing = etJyKeyword != null && etJyKeyword.hasFocus();
+                if (!typing && t.getText() != null
+                        && t.getText().toString().contentEquals(getString(R.string.fs_show_all))) {
                     t.requestFocus();
                 }
 //                if (child.isFocusable() && null == child.getOnFocusChangeListener()) {
@@ -282,10 +286,15 @@ public class FastSearchActivity extends BaseActivity {
                 if (actionId == EditorInfo.IME_ACTION_SEARCH
                         || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
                     String kw = v.getText().toString().trim();
-                    hideKeyboard(v);
-                    if (!kw.isEmpty()) {
-                        search(kw);
+                    if (kw.isEmpty()) {
+                        Toast.makeText(FastSearchActivity.this, "请输入关键词", Toast.LENGTH_SHORT).show();
+                        return true;
                     }
+                    if (jySearching) {
+                        Toast.makeText(FastSearchActivity.this, "正在搜索，稍等一下", Toast.LENGTH_SHORT).show();
+                        return true;
+                    }
+                    search(kw);
                     return true;
                 }
                 return false;
@@ -294,15 +303,6 @@ public class FastSearchActivity extends BaseActivity {
         if (jyFsAvatar != null) {
             refreshFsAvatar();
             jyFsAvatar.setOnClickListener(v -> jumpActivity(HistoryFavActivity.class));
-        }
-        View tabHome = findViewById(R.id.tabJyHome);
-        View tabMe = findViewById(R.id.tabJyMe);
-        if (tabHome != null) {
-            tabHome.setSelected(true);
-            tabHome.setOnClickListener(v -> backToHome(false));
-        }
-        if (tabMe != null) {
-            tabMe.setOnClickListener(v -> backToHome(true));
         }
     }
 
@@ -318,19 +318,6 @@ public class FastSearchActivity extends BaseActivity {
         } catch (Throwable th) {
             th.printStackTrace();
         }
-    }
-
-    /** 回主界面；openMe=true 时顺带切到个人中心 */
-    private void backToHome(boolean openMe) {
-        try {
-            Intent it = new Intent(this, HomeActivity.class);
-            it.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            if (openMe) it.putExtra("jy_open_me", true);
-            startActivity(it);
-        } catch (Throwable th) {
-            th.printStackTrace();
-        }
-        finish();
     }
 
     private int dp(float v) {
@@ -373,7 +360,7 @@ public class FastSearchActivity extends BaseActivity {
 
     private void filterResult(String spName) {
         markSelectedSite(spName);
-        if (spName == getString(R.string.fs_show_all)) {
+        if (spName != null && spName.contentEquals(getString(R.string.fs_show_all))) {
             mGridView.setVisibility(View.VISIBLE);
             mGridViewFilter.setVisibility(View.GONE);
             return;
@@ -480,23 +467,48 @@ public class FastSearchActivity extends BaseActivity {
     }
 
     private void search(String title) {
+        if (title == null) return;
+        title = title.trim();
+        if (title.isEmpty()) return;
         cancel();
+        jySearching = true;
+        if (etJyKeyword != null && !title.contentEquals(etJyKeyword.getText().toString().trim())) {
+            etJyKeyword.setText(title);
+        }
+        if (etJyKeyword != null) hideKeyboard(etJyKeyword);
         showLoading();
         this.searchTitle = title;
-        if (etJyKeyword != null) etJyKeyword.setText(title);
-        fenci();
+
+        // 先停掉上一轮的检索线程和 JS，再清状态，避免两次搜索的结果互相串
+        try {
+            if (searchExecutorService != null) {
+                searchExecutorService.shutdownNow();
+                searchExecutorService = null;
+                JsLoader.stopAll();
+            }
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+        pauseRunnable = null;
+        quickSearchWord.clear();
+
         mGridView.setVisibility(View.INVISIBLE);
         mGridViewFilter.setVisibility(View.GONE);
         searchAdapter.setNewData(new ArrayList<>());
         searchAdapterFilter.setNewData(new ArrayList<>());
 
         spListAdapter.reset();
+        spListAdapter.setSelectedName(null);
+        spListAdapter.setNewData(new ArrayList<>());
         resultVods.clear();
         searchFilterKey = "";
         isFilterMode = false;
         spNames.clear();
         finishedCount = 0;
+        markSelectedSite(null);
+        if (tvJyStat != null) tvJyStat.setText("正在搜索…");
 
+        fenci();
         searchResult();
     }
 
@@ -519,10 +531,23 @@ public class FastSearchActivity extends BaseActivity {
         }
         searchExecutorService = Executors.newFixedThreadPool(5);
         List<SourceBean> searchRequestList = new ArrayList<>();
-        searchRequestList.addAll(ApiConfig.get().getSourceBeanList());
-        SourceBean home = ApiConfig.get().getHomeSourceBean();
-        searchRequestList.remove(home);
-        searchRequestList.add(0, home);
+        // 聚映 0.1.78：配置为空 / 首页源为空时这里曾经会塞进 null，
+        // 后面的 bean.isSearchable() 直接 NPE 闪退，这里逐层判空再收口
+        SourceBean home = null;
+        try {
+            if (ApiConfig.get() != null) {
+                if (ApiConfig.get().getSourceBeanList() != null) {
+                    searchRequestList.addAll(ApiConfig.get().getSourceBeanList());
+                }
+                home = ApiConfig.get().getHomeSourceBean();
+            }
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+        if (home != null) {
+            searchRequestList.remove(home);
+            searchRequestList.add(0, home);
+        }
 
         ArrayList<String> siteKey = new ArrayList<>();
         ArrayList<String> hots = new ArrayList<>();
@@ -530,15 +555,31 @@ public class FastSearchActivity extends BaseActivity {
         spListAdapter.setNewData(hots);
         spListAdapter.addData(getString(R.string.fs_show_all));
         for (SourceBean bean : searchRequestList) {
-            if (!bean.isSearchable()) {
+            if (bean == null) continue;
+            String key = bean.getKey();
+            if (key == null || key.isEmpty()) continue;
+            boolean searchable = true;
+            try {
+                searchable = bean.isSearchable();
+            } catch (Throwable ignored) {
+            }
+            if (!searchable) {
                 continue;
             }
-            if (mCheckSources != null && !mCheckSources.containsKey(bean.getKey())) {
+            if (mCheckSources != null && !mCheckSources.containsKey(key)) {
                 continue;
             }
-            siteKey.add(bean.getKey());
-            this.spNames.put(bean.getName(), bean.getKey());
+            siteKey.add(key);
+            String name = bean.getName();
+            if (name == null || name.isEmpty()) name = key;
+            this.spNames.put(name, key);
             allRunCount.incrementAndGet();
+        }
+        if (siteKey.isEmpty()) {
+            jySearching = false;
+            showEmpty();
+            if (tvJyStat != null) tvJyStat.setText("没有可用的搜索源");
+            return;
         }
 
         for (String key : siteKey) {
@@ -560,15 +601,16 @@ public class FastSearchActivity extends BaseActivity {
         try {
             String name = "";
             for (String n : spNames.keySet()) {
-                if (spNames.get(n) == key) {
+                String k = spNames.get(n);
+                if (k != null && k.equals(key)) {
                     name = n;
                 }
             }
-            if (name == "") return key;
+            if (name.isEmpty()) return key;
 
             List<String> names = spListAdapter.getData();
             for (int i = 0; i < names.size(); ++i) {
-                if (name == names.get(i)) {
+                if (name.equals(names.get(i))) {
                     return key;
                 }
             }
@@ -608,6 +650,7 @@ public class FastSearchActivity extends BaseActivity {
 
         int count = allRunCount.decrementAndGet();
         if (count <= 0) {
+            jySearching = false;
             if (searchAdapter.getData().size() <= 0) {
                 showEmpty();
             }

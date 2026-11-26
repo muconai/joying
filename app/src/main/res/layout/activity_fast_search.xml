@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 聚合搜索页面 手机浅色版（0.1.78：补顶栏搜索框+头像、底栏首页/我的） -->
+<!-- 聚合搜索页面 手机浅色版（0.1.78：顶栏搜索框+头像；底栏按非聚合搜索页逻辑不做） -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -147,67 +147,6 @@
                 android:visibility="invisible"
                 app:tv_selectedItemIsCentered="false" />
         </FrameLayout>
-    </LinearLayout>
-
-    <!-- 底栏：首页 / 我的（与首页一致） -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:background="#FAFFFFFF"
-        android:gravity="center"
-        android:orientation="horizontal">
-
-        <LinearLayout
-            android:id="@+id/tabJyHome"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:src="@drawable/jy_ic_home"
-                android:tint="@color/jy_tab_tint" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:duplicateParentState="true"
-                android:text="首页"
-                android:textColor="@color/jy_tab_text"
-                android:textSize="11sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/tabJyMe"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:src="@drawable/jy_ic_person"
-                android:tint="@color/jy_tab_tint" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:duplicateParentState="true"
-                android:text="我的"
-                android:textColor="@color/jy_tab_text"
-                android:textSize="11sp" />
-        </LinearLayout>
     </LinearLayout>
 
     <!-- 兼容旧逻辑保留的隐藏控件 -->
