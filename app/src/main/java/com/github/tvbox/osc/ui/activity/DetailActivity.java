@@ -165,8 +165,15 @@ public class DetailActivity extends BaseActivity {
     private TextView jySeriesSortBtn;
     /** 聚映 0.1.74：切排序后的定位意图（-1 首集，+1 尾集，0 无）；只定位不改选中 */
     private int jyEdgeHold = 0;
-    /** 聚映 0.1.76：切排序回到列表开头后，若用户没操作，延时自动滑回播放集居中 */
+    /** 聚映 0.1.76：切排序回到列表开头后，若用户没操作，延时自动滑回播放集居中（5 秒） */
     private Runnable jyEdgeReturnTask = null;
+    /** 聚映 0.1.76：「全部」面板的正序/倒序按钮 */
+    private TextView jyAllSortBtn;
+    /** 聚映 0.1.76：面板竖列表的 5 秒静默回位任务 */
+    private Runnable jyAllReturnTask = null;
+    /** 聚映 0.1.76：手指是否真在拖选集带 / 面板列表（用于区分程序滚动） */
+    private boolean jyStripDragging = false;
+    private boolean jyAllDragging = false;
     /** 该意图的生效时间窗，过期自动失效，避免影响之后无关的刷新 */
     private long jyEdgeHoldAt = 0L;
     /** 聚映 0.1.66：播放区按视频原始比例算高度，0 表示未知（默认按 16:9） */
@@ -386,6 +393,20 @@ public class DetailActivity extends BaseActivity {
         mEmptyPlayList = findViewById(R.id.mEmptyPlaylist);
         mGridView = findViewById(R.id.mGridView);
         // 聚映 0.1.76：用户自己动了选集带就不再做「自动回播放集居中」
+        mGridView.addOnScrollListener(new androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrollStateChanged(androidx.recyclerview.widget.RecyclerView rv, int newState) {
+                if (newState == androidx.recyclerview.widget.RecyclerView.SCROLL_STATE_DRAGGING) {
+                    jyStripDragging = true;
+                    jyCancelEdgeReturn();
+                } else if (newState == androidx.recyclerview.widget.RecyclerView.SCROLL_STATE_IDLE) {
+                    if (jyStripDragging) {
+                        jyStripDragging = false;
+                        jyArmStripReturn();
+                    }
+                }
+            }
+        });
         mGridView.setOnTouchListener(new View.OnTouchListener() {
             @Override
             public boolean onTouch(View v, android.view.MotionEvent event) {
@@ -449,12 +470,36 @@ public class DetailActivity extends BaseActivity {
                 }
             });
         }
+        jyAllSortBtn = findViewById(R.id.jyAllSortBtn);
+        if (jyAllSortBtn != null) {
+            jyAllSortBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    FastClickCheckUtil.check(v);
+                    jyToggleSort();
+                }
+            });
+        }
         jyAllListView = findViewById(R.id.jyAllListView);
         if (jyAllListView != null) {
             jyAllListView.setHasFixedSize(false);
             jyAllListView.setLayoutManager(new V7LinearLayoutManager(this.mContext, 1, false));
             jyAllSeriesAdapter = new JySeriesRowAdapter();
             jyAllListView.setAdapter(jyAllSeriesAdapter);
+            jyAllListView.addOnScrollListener(new androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
+                @Override
+                public void onScrollStateChanged(androidx.recyclerview.widget.RecyclerView rv, int newState) {
+                    if (newState == androidx.recyclerview.widget.RecyclerView.SCROLL_STATE_DRAGGING) {
+                        jyAllDragging = true;
+                        jyCancelAllReturn();
+                    } else if (newState == androidx.recyclerview.widget.RecyclerView.SCROLL_STATE_IDLE) {
+                        if (jyAllDragging) {
+                            jyAllDragging = false;
+                            jyArmAllReturn();
+                        }
+                    }
+                }
+            });
             jyAllSeriesAdapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
                 @Override
                 public void onItemClick(BaseQuickAdapter adapter, View view, int position) {
@@ -1472,6 +1517,7 @@ public class DetailActivity extends BaseActivity {
     @Override
     protected void onDestroy() {
         jyCancelEdgeReturn();
+        jyCancelAllReturn();
         super.onDestroy();
         // 注销广播接收器
         if (mHomeKeyReceiver != null) {
@@ -1620,6 +1666,9 @@ public class DetailActivity extends BaseActivity {
             jyApplyCoverHeight();
             jyWatchVideoRatio();
         }
+        // 聚映 0.1.76：横屏是整屏播放，选集面板必须收回，否则会盖住下半屏
+        closeAllPanel();
+        jyCancelEdgeReturn();
         // 聚映 0.1.71：横竖屏切换后刷新控制条（竖屏不显示时间）
         if (playFragment != null) playFragment.applyOrientationUi();
     }
@@ -1819,6 +1868,10 @@ public class DetailActivity extends BaseActivity {
             insertVod(firstsourceKey, vodInfo);
             updateSortButtonText();
             jyUpdateSortBtnText();
+            // 聚映 0.1.76：面板开着时点排序，跟横带一样回到列表顶部
+            if (jyAllPanel != null && jyAllPanel.getVisibility() == View.VISIBLE) {
+                jyAllJumpToTop();
+            }
         } catch (Throwable th) {
             th.printStackTrace();
         }
@@ -1846,7 +1899,7 @@ public class DetailActivity extends BaseActivity {
         jyScheduleEdgeReturn();
     }
 
-    /** 聚映 0.1.76：3 秒内用户没点选集、也没自己滑选集带，就回到正在播放那一集居中 */
+    /** 聚映 0.1.76：5 秒内用户没点选集、也没自己滑选集带，就回到正在播放那一集居中 */
     private void jyScheduleEdgeReturn() {
         if (mGridView == null || jyEdgeReturnTask != null) return;
         jyEdgeReturnTask = new Runnable() {
@@ -1862,7 +1915,7 @@ public class DetailActivity extends BaseActivity {
                 }
             }
         };
-        mGridView.postDelayed(jyEdgeReturnTask, 3000L);
+        mGridView.postDelayed(jyEdgeReturnTask, 5000L);
     }
 
     private void jyCancelEdgeReturn() {
@@ -1870,6 +1923,164 @@ public class DetailActivity extends BaseActivity {
             mGridView.removeCallbacks(jyEdgeReturnTask);
         }
         jyEdgeReturnTask = null;
+    }
+
+    /** 聚映 0.1.76：横带手动滑完、停稳后，若播放集不在正中才挂 5 秒回位 */
+    private void jyArmStripReturn() {
+        try {
+            if (isFinishing() || mGridView == null || vodInfo == null) return;
+            if (jyAllPanel != null && jyAllPanel.getVisibility() == View.VISIBLE) return;
+            if (jyStripPlayingCentered()) return;
+            jyScheduleEdgeReturn();
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    private boolean jyStripPlayingCentered() {
+        if (mGridView == null || vodInfo == null) return false;
+        int idx = Math.max(vodInfo.getplayIndex(), 0);
+        int tolerance = (int) (40 * getResources().getDisplayMetrics().density);
+        for (int i = 0; i < mGridView.getChildCount(); i++) {
+            View c = mGridView.getChildAt(i);
+            if (c == null) continue;
+            int p;
+            try {
+                p = mGridView.getChildAdapterPosition(c);
+            } catch (Throwable th) {
+                continue;
+            }
+            if (p == idx) {
+                int dx = (c.getLeft() + c.getRight()) / 2 - mGridView.getWidth() / 2;
+                return Math.abs(dx) <= tolerance;
+            }
+        }
+        return false;
+    }
+
+    /** 聚映 0.1.76：面板竖列表手动滑完停稳后，5 秒没动作就回播放集 */
+    private void jyArmAllReturn() {
+        try {
+            if (isFinishing() || jyAllListView == null || vodInfo == null) return;
+            if (jyAllPanel == null || jyAllPanel.getVisibility() != View.VISIBLE) return;
+            jyAllScheduleReturn();
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    private void jyAllScheduleReturn() {
+        if (jyAllListView == null || jyAllReturnTask != null) return;
+        jyAllReturnTask = new Runnable() {
+            @Override
+            public void run() {
+                jyAllReturnTask = null;
+                try {
+                    if (isFinishing() || jyAllListView == null || vodInfo == null) return;
+                    if (jyAllPanel == null || jyAllPanel.getVisibility() != View.VISIBLE) return;
+                    jyAllScrollToPlaying();
+                } catch (Throwable th) {
+                    th.printStackTrace();
+                }
+            }
+        };
+        jyAllListView.postDelayed(jyAllReturnTask, 5000L);
+    }
+
+    private void jyCancelAllReturn() {
+        if (jyAllReturnTask != null && jyAllListView != null) {
+            jyAllListView.removeCallbacks(jyAllReturnTask);
+        }
+        jyAllReturnTask = null;
+    }
+
+    /** 聚映 0.1.76：面板点排序后回到列表顶部（与横带一致），然后再挂 5 秒回位 */
+    private void jyAllJumpToTop() {
+        if (jyAllListView == null) return;
+        jyAllListView.scrollBy(0, -1000000);
+        jyAllAlignTop(0);
+        jyAllScheduleReturn();
+    }
+
+    private void jyAllAlignTop(final int pass) {
+        if (jyAllListView == null) return;
+        jyAllListView.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (jyAllListView == null) return;
+                if (jyAllPanel == null || jyAllPanel.getVisibility() != View.VISIBLE) return;
+                View first = null;
+                for (int i = 0; i < jyAllListView.getChildCount(); i++) {
+                    View c = jyAllListView.getChildAt(i);
+                    if (c == null) continue;
+                    int p;
+                    try {
+                        p = jyAllListView.getChildAdapterPosition(c);
+                    } catch (Throwable th) {
+                        continue;
+                    }
+                    if (p == 0) {
+                        first = c;
+                        break;
+                    }
+                }
+                if (first != null) {
+                    int dx = first.getTop() - jyAllListView.getPaddingTop();
+                    if (Math.abs(dx) > 1) jyAllListView.scrollBy(0, dx);
+                }
+                if (pass < 2) {
+                    jyAllListView.postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            jyAllAlignTop(pass + 1);
+                        }
+                    }, 260);
+                }
+            }
+        }, 90);
+    }
+
+    /** 聚映 0.1.76：面板竖列表滚回正在播放那一集，尽量放到视口中间 */
+    private void jyAllScrollToPlaying() {
+        jyAllScrollToPlaying(0);
+    }
+
+    private void jyAllScrollToPlaying(final int tries) {
+        if (jyAllListView == null || vodInfo == null || tries > 3) return;
+        final int idx = Math.max(vodInfo.getplayIndex(), 0);
+        jyAllListView.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (jyAllListView == null) return;
+                View child = null;
+                for (int i = 0; i < jyAllListView.getChildCount(); i++) {
+                    View c = jyAllListView.getChildAt(i);
+                    if (c == null) continue;
+                    int p;
+                    try {
+                        p = jyAllListView.getChildAdapterPosition(c);
+                    } catch (Throwable th) {
+                        continue;
+                    }
+                    if (p == idx) {
+                        child = c;
+                        break;
+                    }
+                }
+                if (child != null) {
+                    int dy = (child.getTop() + child.getBottom()) / 2 - jyAllListView.getHeight() / 2;
+                    if (Math.abs(dy) > 2) jyAllListView.smoothScrollBy(0, dy);
+                } else {
+                    jyAllListView.scrollToPosition(idx);
+                    jyAllListView.postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            jyAllScrollToPlaying(tries + 1);
+                        }
+                    }, 150);
+                }
+            }
+        }, 90);
     }
 
     private void jyHeadAlign(final int pass) {
@@ -1914,15 +2125,20 @@ public class DetailActivity extends BaseActivity {
         if (jySeriesSortBtn == null) return;
         if (ScreenUtils.isTv(this)) {
             jySeriesSortBtn.setVisibility(View.GONE);
+            if (jyAllSortBtn != null) jyAllSortBtn.setVisibility(View.GONE);
             return;
         }
         jySeriesSortBtn.setVisibility(count <= 1 ? View.GONE : View.VISIBLE);
+        if (jyAllSortBtn != null) {
+            jyAllSortBtn.setVisibility(count <= 1 ? View.GONE : View.VISIBLE);
+        }
     }
 
     private void jyUpdateSortBtnText() {
-        if (jySeriesSortBtn != null) {
-            jySeriesSortBtn.setText(vodInfo != null && vodInfo.reverseSort ? "倒序" : "正序");
-        }
+        String txt = vodInfo != null && vodInfo.reverseSort ? "倒序" : "正序";
+        if (jySeriesSortBtn != null) jySeriesSortBtn.setText(txt);
+        // 聚映 0.1.76：面板里的排序按钮与横带同文案
+        if (jyAllSortBtn != null) jyAllSortBtn.setText(txt);
     }
 
     /** 聚映 0.1.65：打开「全部」面板，从播放画面下沿开始，不遮挡播放区 */
@@ -1968,6 +2184,7 @@ public class DetailActivity extends BaseActivity {
     }
 
     private void closeAllPanel() {
+        jyCancelAllReturn();
         if (jyAllPanel != null) jyAllPanel.setVisibility(View.GONE);
     }
 
@@ -1985,6 +2202,9 @@ public class DetailActivity extends BaseActivity {
                 jyAllFlagAdapter.setNewData(vodInfo.seriesFlags);
             }
             if (jyAllCount != null) jyAllCount.setText("共 " + list.size() + " 集");
+            // 聚映 0.1.76：面板排序按钮的文案/显隐跟集数同步
+            jyUpdateSortBtnVisibility(list.size());
+            jyUpdateSortBtnText();
         } catch (Throwable th) {
             th.printStackTrace();
         }
@@ -2006,6 +2226,7 @@ public class DetailActivity extends BaseActivity {
             closeAllPanel();
             jyClearEdgeHold();
             jyCancelEdgeReturn();
+            jyCancelAllReturn();
             jyCenterSeries(position);
             jumpToPlay();
         } catch (Throwable th) {

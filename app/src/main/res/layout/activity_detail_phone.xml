@@ -475,6 +475,21 @@
                 android:textColor="@color/jy_text_sub"
                 android:textSize="12sp" />
 
+            <TextView
+                android:id="@+id/jyAllSortBtn"
+                android:layout_width="wrap_content"
+                android:layout_height="28dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/jy_sort_pill"
+                android:drawableStart="@drawable/jy_ic_sort_arrows"
+                android:drawablePadding="4dp"
+                android:gravity="center"
+                android:paddingLeft="10dp"
+                android:paddingRight="10dp"
+                android:text="正序"
+                android:textColor="@color/jy_text_sub"
+                android:textSize="12sp" />
+
             <ImageView
                 android:id="@+id/jyAllClose"
                 android:layout_width="32dp"
