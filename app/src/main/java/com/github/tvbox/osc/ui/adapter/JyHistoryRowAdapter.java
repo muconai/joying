@@ -25,6 +25,11 @@ public class JyHistoryRowAdapter extends RecyclerView.Adapter<JyHistoryRowAdapte
 
     public interface OnItemClick {
         void click(JyVodGridAdapter.Item item);
+
+        /** 聚映 0.1.80m：行内「继续播放」单独的回调，默认退回整行点击 */
+        default void continueClick(JyVodGridAdapter.Item item) {
+            click(item);
+        }
     }
 
     private final List<JyVodGridAdapter.Item> data = new ArrayList<>();
@@ -99,11 +104,12 @@ public class JyHistoryRowAdapter extends RecyclerView.Adapter<JyHistoryRowAdapte
         h.jyCheck.setBackgroundResource(item.checked ? R.drawable.jy_sel_circle_on : R.drawable.jy_sel_circle_off);
         h.jyCheckIcon.setVisibility(item.checked ? View.VISIBLE : View.GONE);
 
-        View.OnClickListener c = v -> {
+        h.itemView.setOnClickListener(v -> {
             if (listener != null) listener.click(item);
-        };
-        h.itemView.setOnClickListener(c);
-        h.tvContinue.setOnClickListener(c);
+        });
+        h.tvContinue.setOnClickListener(v -> {
+            if (listener != null) listener.continueClick(item);
+        });
     }
 
     @Override

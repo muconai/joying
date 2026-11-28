@@ -181,8 +181,16 @@ public class App extends MultiDexApplication {
         putDefault(HawkConfig.SHOW_PREVIEW, true);           //窗口预览: true=开启, false=关闭
         putDefault(HawkConfig.PLAY_SCALE, 0);                //画面缩放: 0=默认, 1=16:9, 2=4:3, 3=填充, 4=原始, 5=裁剪
         putDefault(HawkConfig.BACKGROUND_PLAY_TYPE, 0);      //后台：0=关闭, 1=开启, 2=画中画
-        putDefault(HawkConfig.PLAY_TYPE, 1);                 //播放器: 0=系统, 1=IJK, 2=Exo, 3=MX, 4=Reex, 5=Kodi
+        putDefault(HawkConfig.PLAY_TYPE, 2);                 //播放器: 0=系统, 1=IJK, 2=Exo, 3=MX, 4=Reex, 5=Kodi（聚映默认 Exo）
         putDefault(HawkConfig.IJK_CODEC, "硬解码");           //IJK解码: 软解码, 硬解码
+        // 聚映 0.1.80d：老用户存量的 play_type=1（旧默认）一次性迁到 Exo，之后手动设置的不再改
+        if (!Hawk.get("jy_exo_default_180d", false)) {
+            Hawk.put("jy_exo_default_180d", true);
+            if (Hawk.get(HawkConfig.PLAY_TYPE, 2) == 1) {
+                Hawk.put(HawkConfig.PLAY_TYPE, 2);
+                com.github.tvbox.osc.util.JoyingLog.log("播放", "默认播放器迁移：IJK → Exo（仅一次）");
+            }
+        }
         // 系统选项
         putDefault(HawkConfig.HOME_LOCALE, 0);               //语言: 0=中文, 1=英文
         putDefault(HawkConfig.THEME_SELECT, 0);              //主题: 0=奈飞, 1=哆啦, 2=百事, 3=鸣人, 4=小黄, 5=八神, 6=樱花

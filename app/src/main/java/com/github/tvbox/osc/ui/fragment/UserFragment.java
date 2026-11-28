@@ -41,7 +41,7 @@ public class UserFragment extends BaseLazyFragment implements View.OnClickListen
 
     private ImageView ivUserAvatar;
     private android.widget.FrameLayout llUserAvatar;
-    private LinearLayout llFav, llHis, llSrc, llSettings, llLive, llPush, llAbout, llClearCache;
+    private LinearLayout llFav, llHis, llSrc, llSettings, llLive, llPush, llAbout, llClearCache, llCacheSettings;
     private TextView tvFavCount, tvHisCount, tvSrcCount, tvVersion, tvUserNick, tvUserSub;
 
     public static UserFragment newInstance() {
@@ -79,6 +79,8 @@ public class UserFragment extends BaseLazyFragment implements View.OnClickListen
         llPush = findViewById(R.id.llPush);
         llAbout = findViewById(R.id.llAbout);
         llClearCache = findViewById(R.id.llClearCache);
+        llCacheSettings = findViewById(R.id.llCacheSettings);
+        if (llCacheSettings != null) llCacheSettings.setOnClickListener(this);
         tvFavCount = findViewById(R.id.tvFavCount);
         tvHisCount = findViewById(R.id.tvHisCount);
         tvSrcCount = findViewById(R.id.tvSrcCount);
@@ -221,6 +223,8 @@ public class UserFragment extends BaseLazyFragment implements View.OnClickListen
             jumpActivity(PushActivity.class);
         } else if (id == R.id.llSrc) {
             jumpActivity(SettingActivity.class);
+        } else if (id == R.id.llCacheSettings) {
+            jumpActivity(com.github.tvbox.osc.ui.activity.JyCacheSettingsActivity.class);
         } else if (id == R.id.llClearCache) {
             com.github.tvbox.osc.util.JoyingCache.clearSourceCache(mContext);
             Toast.makeText(mContext, "缓存已清理，正在重新加载", Toast.LENGTH_SHORT).show();

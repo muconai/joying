@@ -41,6 +41,14 @@ public class HawkConfig {
     public static final String PIC_IN_PIC = "pic_in_pic";   // true = on, false = off
     public static final String VIDEO_PURIFY = "video_purify";
     public static final String IJK_CACHE_PLAY = "ijk_cache_play";
+    // 聚映：播放缓存与下载
+    public static final String JY_CACHE_ENABLED = "jy_cache_enabled";   // 边看边缓存
+    public static final String JY_CACHE_WORKERS = "jy_cache_workers";   // 预取并发 3/4/6/8
+    public static final String JY_NEXT_PREFETCH = "jy_next_prefetch";   // 下一集预取
+    public static final String JY_PAUSE_FULL = "jy_pause_full";         // 暂停时全速
+    public static final String JY_CACHE_LIMIT_GB = "jy_cache_limit_gb"; // 2/4/8
+    public static final String JY_DL_WIFI_ONLY = "jy_dl_wifi_only";
+    public static final String JY_DL_THREADS = "jy_dl_threads";
 
     public static final String EXO_RENDERER = "exo_renderer";
     public static final String EXO_RENDERER_MODE = "exo_renderer_mode";

@@ -76,7 +76,12 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             mTrackSelector = new DefaultTrackSelector(mAppContext);
         }
         if (mLoadControl == null) {
-            mLoadControl = new DefaultLoadControl();
+            // 聚映 0.1.80r：把「起播门槛」和「防抖门槛」拆开。
+            // 旧值 2000/4000 把起播和防抖压成一个数，播 2 秒就掉 BUFFERING，
+            // 体感就是「拖一下卡一下」。现在：起播只要 1s 数据，防抖仍按 20s。
+            mLoadControl = new DefaultLoadControl.Builder()
+                    .setBufferDurationsMs(20 * 1000, 120 * 1000, 1000, 2000)
+                    .build();
         }
         mTrackSelector.setParameters(mTrackSelector.getParameters().buildUpon().setPreferredTextLanguage(Locale.getDefault().getISO3Language()).setTunnelingEnabled(true));
         /*mMediaPlayer = new ExoPlayer.Builder(
@@ -103,11 +108,84 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         return mTrackSelector;
     }
 
+    /** 聚映 0.1.80c：缓存开关，默认开；本地代理/非 http 一律不缓存 */
+    private boolean jyCacheEnabled = true;
+
+    public void setJyCacheEnabled(boolean enabled) {
+        this.jyCacheEnabled = enabled;
+    }
+
+    private boolean jyCacheable(String path) {
+        if (!jyCacheEnabled || path == null) return false;
+        if (!path.startsWith("http://") && !path.startsWith("https://")) return false;
+        // dash 走本地代理，再缓存一层没有意义
+        if (path.contains("127.0.0.1") || path.contains("localhost")) return false;
+        return true;
+    }
+
+    /** 聚映 0.1.80c：缓冲领先播放头的毫秒数，供 HLS 预取做水位节流 */
+    /** 聚映 0.1.80f：是否处于「想播」状态（暂停后为 false，可全速预取） */
+    public boolean jyPlayWhenReady() {
+        try {
+            return mMediaPlayer != null && mMediaPlayer.getPlayWhenReady();
+        } catch (Throwable th) {
+            return false;
+        }
+    }
+
+    /** 0.1.80r：最近一次 seek 的「请求时刻 / 数据就绪时刻 / 目标位置」，用来拆开等数据和解码 */
+    private volatile long jySeekAtRealtime = 0L;
+    private volatile long jySeekReadyAtRealtime = 0L;
+    private volatile long jySeekTargetMs = -1L;
+
+    public long jySeekDataMs() {
+        if (jySeekAtRealtime > 0 && jySeekReadyAtRealtime >= jySeekAtRealtime) {
+            return jySeekReadyAtRealtime - jySeekAtRealtime;
+        }
+        return -1L;
+    }
+
+    public long jySeekTargetMs() {
+        return jySeekTargetMs;
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onPositionDiscontinuity(int reason) {
+        try {
+            if (reason == Player.DISCONTINUITY_REASON_SEEK) {
+                jySeekAtRealtime = android.os.SystemClock.elapsedRealtime();
+                jySeekReadyAtRealtime = 0L;
+                jySeekTargetMs = getCurrentPosition();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 给日志用：当前缓冲参数一目了然，避免以后又忘了改的是哪一版 */
+    public static String jyBufferParams() {
+        return "min20s/max120s/起播1s/重缓冲2s";
+    }
+
+    public long jyBufferedAheadMs() {
+        try {
+            if (mMediaPlayer == null) return -1;
+            long ahead = mMediaPlayer.getBufferedPosition() - mMediaPlayer.getCurrentPosition();
+            if (ahead <= 0) {
+                // 缓存数据源下 bufferedPosition 有时和播放头重合，改用累计缓冲时长
+                ahead = mMediaPlayer.getTotalBufferedDuration();
+            }
+            return ahead;
+        } catch (Throwable th) {
+            return -1;
+        }
+    }
+
     @Override
     public void setDataSource(String path, Map<String, String> headers) {
         this.path = path;
         this.headers = headers;
-        mMediaSource = mMediaSourceHelper.getMediaSource(path, headers);
+        mMediaSource = mMediaSourceHelper.getMediaSource(path, headers, jyCacheable(path));
         errorCode = -1;
     }
 
@@ -292,6 +370,13 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
 
     @Override
     public void onPlaybackStateChanged(int playbackState) {
+        try {
+            if (playbackState == Player.STATE_READY && jySeekAtRealtime > 0
+                    && jySeekReadyAtRealtime == 0L) {
+                jySeekReadyAtRealtime = android.os.SystemClock.elapsedRealtime();
+            }
+        } catch (Throwable ignored) {
+        }
         if (mPlayerEventListener == null) return;
         if (mIsPreparing) {
             if (playbackState == Player.STATE_READY) {

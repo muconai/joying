@@ -115,6 +115,9 @@
             android:name=".ui.activity.JoyingLogActivity"
             android:screenOrientation="portrait" />
         <activity
+            android:name=".ui.activity.JyCacheSettingsActivity"
+            android:screenOrientation="portrait" />
+        <activity
             android:name=".ui.activity.EditProfileActivity"
             android:windowSoftInputMode="adjustResize"
             android:screenOrientation="portrait" />

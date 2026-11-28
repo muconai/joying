@@ -318,10 +318,32 @@ public class FileUtils {
         return getCacheDir().getAbsolutePath();
     }
 
+    /** IJK 弱缓存上限：超过就整体清一次（聚映 0.1.80c） */
+    private static final long IJK_CACHE_CAP = 1024L * 1024L * 1024L;
+
     public static void cleanPlayerCache() {
         recursiveDelete(new File(getCachePath() + File.separator + "thunder"));
-        recursiveDelete(new File(getExternalCachePath() + File.separator + "ijkcaches"));
+        // 聚映 0.1.80c：IJK 缓存不再每次启动清空（跨启动命中），改为超上限才清
+        File ijk = new File(getExternalCachePath() + File.separator + "ijkcaches");
+        try {
+            if (dirSize(ijk) > IJK_CACHE_CAP) {
+                recursiveDelete(ijk);
+                com.github.tvbox.osc.util.JoyingLog.log("缓存", "IJK 缓存超过 1GB，已清空");
+            }
+        } catch (Throwable ignored) {
+        }
         recursiveDelete(new File(getExternalCachePath() + File.separator + "jpali" + File.separator + "Downloads"));
+    }
+
+    private static long dirSize(File dir) {
+        if (dir == null || !dir.exists()) return 0;
+        long size = 0;
+        File[] files = dir.listFiles();
+        if (files == null) return 0;
+        for (File f : files) {
+            size += f.isDirectory() ? dirSize(f) : f.length();
+        }
+        return size;
     }
 
     public static String getFileName(String filePath) {

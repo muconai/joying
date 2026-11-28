@@ -1858,12 +1858,13 @@ public class VodController extends BaseController {
         } else {
             mSeekBar.setEnabled(false);
         }
-        int percent = mControlWrapper.getBufferedPercentage();
-        if (percent >= 95) {
-            mSeekBar.setSecondaryProgress(mSeekBar.getMax());
-        } else {
-            mSeekBar.setSecondaryProgress(percent * 10);
+        // 聚映 0.1.80f：二级进度条改为「整集真实缓存进度」，不再显示内存缓冲窗口
+        int cachePercent = 0;
+        try {
+            cachePercent = com.github.tvbox.osc.player.cache.JyHlsPrefetcher.currentCachePercent();
+        } catch (Throwable ignored) {
         }
+        mSeekBar.setSecondaryProgress(cachePercent * 10);
     }
 
     private boolean simSlideStart = false;

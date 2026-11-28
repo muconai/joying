@@ -74,7 +74,28 @@ public class HistoryFavActivity extends BaseActivity {
             jumpActivity(DetailActivity.class, bundle);
         };
         adapter.setOnItemClick(click);
-        rowAdapter.setOnItemClick(click::click);
+        rowAdapter.setOnItemClick(new JyHistoryRowAdapter.OnItemClick() {
+            @Override
+            public void click(JyVodGridAdapter.Item item) {
+                click.click(item);
+            }
+
+            /** 聚映 0.1.80m：点「继续播放」仍进专辑页，但带上自动起播标记 */
+            @Override
+            public void continueClick(JyVodGridAdapter.Item item) {
+                if (item == null) return;
+                if (editMode) {
+                    toggleSelect(item);
+                    return;
+                }
+                if (TextUtils.isEmpty(item.id)) return;
+                Bundle bundle = new Bundle();
+                bundle.putString("id", item.id);
+                bundle.putString("sourceKey", item.sourceKey);
+                bundle.putBoolean("jyAutoPlay", true);
+                jumpActivity(DetailActivity.class, bundle);
+            }
+        });
 
         tvSelAction = findViewById(R.id.tvSelAction);
         tvSelCancel = findViewById(R.id.tvSelCancel);

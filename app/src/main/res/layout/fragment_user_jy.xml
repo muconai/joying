@@ -205,7 +205,7 @@
             android:paddingBottom="4dp">
 
             <LinearLayout
-                android:id="@+id/llSettings"
+                android:id="@+id/llCacheSettings"
                 style="@style/JySettingRow"
                 android:layout_height="60dp">
 
@@ -215,18 +215,26 @@
                     android:layout_weight="1"
                     android:orientation="vertical">
 
-                    <TextView
+                    <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="设置"
-                        android:textColor="@color/jy_text"
-                        android:textSize="14sp" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="缓存与下载"
+                            android:textColor="@color/jy_text"
+                            android:textSize="14sp" />
+
+                    </LinearLayout>
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="配置地址、首页、播放器、系统"
+                        android:text="预取、缓存上限、清理与下载"
                         android:textColor="@color/jy_text_sub"
                         android:textSize="10sp" />
                 </LinearLayout>
@@ -238,8 +246,7 @@
                     android:src="@drawable/jy_ic_arrow" />
             </LinearLayout>
 
-            <View
-                style="@style/JySettingDivider" />
+            <View style="@style/JySettingDivider" />
 
             <LinearLayout
                 android:id="@+id/llLive"
@@ -280,11 +287,7 @@
                     android:src="@drawable/jy_ic_arrow" />
             </LinearLayout>
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginLeft="14dp"
-                android:background="@color/jy_divider" />
+            <View style="@style/JySettingDivider" />
 
             <LinearLayout
                 android:id="@+id/llClearCache"
@@ -300,7 +303,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="清除缓存并重新加载"
+                        android:text="清除缓存"
                         android:textColor="@color/jy_text"
                         android:textSize="14sp" />
 
@@ -308,7 +311,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="源加载异常、一直转圈时使用"
+                        android:text="清掉源缓存并重新加载，卡住时用"
                         android:textColor="@color/jy_text_sub"
                         android:textSize="10sp" />
                 </LinearLayout>
@@ -320,11 +323,43 @@
                     android:src="@drawable/jy_ic_arrow" />
             </LinearLayout>
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginLeft="14dp"
-                android:background="@color/jy_divider" />
+            <View style="@style/JySettingDivider" />
+
+            <LinearLayout
+                android:id="@+id/llSettings"
+                style="@style/JySettingRow"
+                android:layout_height="60dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="设置"
+                        android:textColor="@color/jy_text"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="配置地址、首页、播放器、系统"
+                        android:textColor="@color/jy_text_sub"
+                        android:textSize="10sp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:alpha="0.35"
+                    android:src="@drawable/jy_ic_arrow" />
+            </LinearLayout>
+
+            <View style="@style/JySettingDivider" />
 
             <LinearLayout
                 android:id="@+id/llAbout"

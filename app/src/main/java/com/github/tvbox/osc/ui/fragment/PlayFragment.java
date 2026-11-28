@@ -55,6 +55,8 @@ import com.github.tvbox.osc.cache.CacheManager;
 import com.github.tvbox.osc.event.RefreshEvent;
 import com.github.tvbox.osc.player.EXOmPlayer;
 import com.github.tvbox.osc.player.IjkmPlayer;
+import com.github.tvbox.osc.player.cache.JyHlsPrefetcher;
+import com.github.tvbox.osc.player.cache.JyNextEpResolver;
 import com.github.tvbox.osc.player.MyVideoView;
 import xyz.doikki.videoplayer.player.AndroidMediaPlayer;
 import com.github.tvbox.osc.player.TrackInfo;
@@ -263,6 +265,8 @@ public class PlayFragment extends BaseLazyFragment {
                         setTip("加载完成，嗅探视频中", true, false);
                     }
                 } else if (msg.what == 300) {
+                    // 聚映 0.1.80d：Exo 播放失败先回退 IJK 重试一次，再报错
+                    if (jyTryFallbackToIjk((String) msg.obj)) return true;
                     setTip((String)msg.obj, false, true);
                 }
                 return false;
@@ -929,6 +933,8 @@ public class PlayFragment extends BaseLazyFragment {
 
     void startPlayUrl(String url, HashMap<String, String> headers) {
         if (!isAdded()) return;
+        jyLastHeaders = headers;
+        jyNextPrefetchFor = -1;
         final String finalUrl = url;
         requireActivity().runOnUiThread(new Runnable() {
             @Override
@@ -971,6 +977,7 @@ public class PlayFragment extends BaseLazyFragment {
                         } catch (JSONException e) {
                             e.printStackTrace();
                         }
+                        jyLogPlayStart(url);
                         hideTip();
                         if (url.startsWith("data:application/dash+xml;base64,")) {
                             PlayerHelper.updateCfg(mVideoView, mVodPlayerCfg, 2);
@@ -989,10 +996,396 @@ public class PlayFragment extends BaseLazyFragment {
                         }
                         mVideoView.start();
                         mController.resetSpeed();
+                        jyStartHlsPrefetch(url, headers);
                     }
                 }
             }
         });
+    }
+
+    private HashMap<String, String> jyLastHeaders;
+    /**
+     * 聚映 0.1.80l：缓存只接 Exo。m3u8 + 缓存开关开着时强制 Exo，
+     * 避免历史记录里存的 pl=1（IJK）绕过 0.1.80d 的默认 Exo 迁移；失败仍会回退 IJK。
+     * 同时打一条起播诊断，日志里直接能看出播放器、地址类型和缓存状态。
+     */
+    private void jyLogPlayStart(String url) {
+        boolean hls = url != null && (url.contains("m3u8") || url.endsWith(".m3u"));
+        int pl = 1;
+        try {
+            pl = mVodPlayerCfg.getInt("pl");
+        } catch (Throwable ignored) {
+        }
+        if (hls && jyCacheSwitchOn() && pl != 2) {
+            try {
+                mVodPlayerCfg.put("pl", 2);
+                if (mController != null) mController.setPlayerConfig(mVodPlayerCfg);
+                com.github.tvbox.osc.util.JoyingLog.log("缓存", "强制 Exo 启用缓存 原播放器=" + pl);
+                pl = 2;
+            } catch (Throwable th) {
+                com.github.tvbox.osc.util.JoyingLog.error("缓存", "强制 Exo 失败", th);
+            }
+        }
+        String kind = hls ? "m3u8"
+                : (url != null && url.contains(".mp4") ? "mp4" : "非m3u8");
+        String name = pl == 2 ? "Exo" : (pl == 1 ? "IJK" : String.valueOf(pl));
+        // 0.1.80o：缓存键改成「集命名空间 + 分片稳定尾段」，播放端和预取端必须同一个 ns
+        String ns = hls && jyCacheSwitchOn() ? jyEpisodeNamespace(-1) : "";
+        com.github.tvbox.osc.player.cache.JyCacheKeyFactory.setNamespace(ns);
+        com.github.tvbox.osc.util.JoyingLog.log("缓存", "起播 播放器=" + name + " 类型=" + kind
+                + " 缓存开关=" + (jyCacheSwitchOn() ? "开" : "关")
+                + " 命名空间=" + (ns.isEmpty() ? "无" : ns)
+                + " 上限=" + (com.github.tvbox.osc.player.cache.JyVideoCache.maxBytes() / 1024 / 1024) + "MB"
+                + " 缓冲参数=" + xyz.doikki.videoplayer.exo.ExoMediaPlayer.jyBufferParams()
+                + " 预取窗口=120s(前沿之后) 播存=播放器写前沿内/预取写前沿外");
+    }
+
+
+    /** 集命名空间：源 + 剧id + 线路 + 集号；同一集无论如何重开都得到同一个字符串 */
+    private String jyEpisodeNamespace(int idxOverride) {
+        try {
+            if (mVodInfo == null || mVodInfo.seriesMap == null) return "";
+            int idx = idxOverride >= 0 ? idxOverride : mVodInfo.getplayIndex();
+            String src = mVodInfo.sourceKey == null ? "" : mVodInfo.sourceKey;
+            String id = mVodInfo.id == null ? "" : mVodInfo.id;
+            String flag = mVodInfo.playFlag == null ? "" : mVodInfo.playFlag;
+            return "ep_" + src + "_" + id + "_" + flag + "_" + idx;
+        } catch (Throwable th) {
+            return "";
+        }
+    }
+
+    /** 拖动诊断：从发现跳变到画面重新动起来花了多久，那一片在盘上还是要回源 */
+    private volatile boolean jySeekProbing = false;
+    private String jySeekProbeStartState = "未知";
+    private long jySeekProbeStart = 0L;
+    private long jySeekProbeTarget = -1L;
+    private long jySeekLastPos = -1L;
+
+    private final Runnable jySeekProbeTick = new Runnable() {
+        @Override
+        public void run() {
+            if (!jySeekProbing) return;
+            xyz.doikki.videoplayer.exo.ExoMediaPlayer ep = jyExoPlayer();
+            if (ep == null) {
+                jySeekProbing = false;
+                return;
+            }
+            long pos = 0L;
+            long ahead = 0L;
+            boolean playing = false;
+            try {
+                pos = ep.getCurrentPosition();
+                ahead = ep.jyBufferedAheadMs();
+                playing = ep.isPlaying();
+            } catch (Throwable ignored) {
+            }
+            long cost = System.currentTimeMillis() - jySeekProbeStart;
+            long dataMs = ep.jySeekDataMs();
+            boolean resumed = pos >= jySeekProbeTarget + 150L;
+            if (resumed || cost > 8000L) {
+                jySeekProbing = false;
+                jySeekLastPos = pos;
+                String endState = com.github.tvbox.osc.player.cache.JyHlsPrefetcher.cachedStateAt(jySeekProbeTarget);
+                com.github.tvbox.osc.util.JoyingLog.log("缓存", "seek 目标=" + (jySeekProbeTarget / 1000) + "s"
+                        + " 总耗时=" + cost + "ms"
+                        + " 数据就绪=" + (dataMs < 0 ? "?" : dataMs + "ms")
+                        + " 首帧到播=" + Math.max(0, cost - dataMs) + "ms"
+                        + " 落点=" + jySeekProbeStartState + (endState.equals(jySeekProbeStartState) ? "" : "→" + endState)
+                        + " 缓冲=" + ahead + "ms 在播=" + (playing ? "是" : "否")
+                        + " 本次seek回源=" + com.github.tvbox.osc.player.cache.JyCacheStats.missesSinceSeek() + "次"
+                        + (resumed ? "" : " 超时未恢复"));
+                return;
+            }
+            if (mHandler != null) mHandler.postDelayed(this, 30L);
+        }
+    };
+
+    private String jyFallenBackUrl;
+    private int jyNextPrefetchFor = -1;
+    private boolean jyNextWatchOn = false;
+
+    /** Exo 播放失败：切 IJK 同地址重试一次；同一地址只回退一次，避免死循环 */
+    private boolean jyTryFallbackToIjk(String errMsg) {
+        try {
+            if (videoURL == null || mVodPlayerCfg == null || mActivity == null) return false;
+            if (mVodPlayerCfg.getInt("pl") != 2) return false;
+            if (videoURL.equals(jyFallenBackUrl)) return false;
+            jyFallenBackUrl = videoURL;
+            com.github.tvbox.osc.util.JoyingLog.log("播放", "Exo 播放失败，回退 IJK 重试：" + errMsg);
+            // 0.1.80m：Exo 播不了时别甩一个光秃秃的感叹号，明确告诉用户在换播放器
+            setTip("正在切换播放器", true, false);
+            mVodPlayerCfg.put("pl", 1);
+            if (mController != null) mController.setPlayerConfig(mVodPlayerCfg);
+            if (mVodInfo != null) mVodInfo.playerCfg = mVodPlayerCfg.toString();
+            startPlayUrl(videoURL, jyLastHeaders);
+            return true;
+        } catch (Throwable th) {
+            com.github.tvbox.osc.util.JoyingLog.error("播放", "回退 IJK 失败", th);
+            return false;
+        }
+    }
+
+    /**
+     * 聚映 0.1.80c：起播 3 秒后启动 HLS 分片预取。
+     * 延迟是为了不和起播抢带宽；只对 Exo + m3u8 生效，IJK 不参与。
+     */
+    private boolean jyCacheSwitchOn() {
+        try {
+            // 0.1.80-final：默认关闭。缓存链路仍有已知的 seek 抢 I/O 问题，
+            // 默认不干扰播放；需要的人自己到「缓存与下载」里打开。
+            return com.orhanobut.hawk.Hawk.get(
+                    com.github.tvbox.osc.util.HawkConfig.JY_CACHE_ENABLED, false);
+        } catch (Throwable th) {
+            return false;
+        }
+    }
+
+    private boolean jyNextPrefetchOn() {
+        try {
+            // 总开关关掉时，下一集预取强制关闭，设置页也从属变灰
+            if (!jyCacheSwitchOn()) return false;
+            return com.orhanobut.hawk.Hawk.get(
+                    com.github.tvbox.osc.util.HawkConfig.JY_NEXT_PREFETCH, true);
+        } catch (Throwable th) {
+            return false;
+        }
+    }
+
+    private void jyStartHlsPrefetch(final String url, final Map<String, String> headers) {
+        if (url == null || !url.startsWith("http") || !url.contains("m3u8")) {
+            // 0.1.80n：明确写清为什么没参与缓存，省得以后看日志猜
+            com.github.tvbox.osc.util.JoyingLog.log("缓存", "未参与预取 原因=地址不是 m3u8 "
+                    + (url == null ? "" : url.length() > 60 ? url.substring(0, 60) : url));
+            return;
+        }
+        if (mHandler == null) return;
+        jyStartPrefetchWhenReady(url, headers, 0);
+    }
+
+    /**
+     * 0.1.80g：等到「真的开始播 + 位置已落到续播点」再预取。
+     * 历史续播时 onPrepared 才 seek，过早启动会把起点当成 0，整集队列从片头排。
+     */
+    private void jyStartPrefetchWhenReady(final String url, final Map<String, String> headers, final int attempt) {
+        if (mHandler == null) return;
+        if (!jyCacheSwitchOn()) return;
+        mHandler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (!isAdded() || mVideoView == null) return;
+                    final xyz.doikki.videoplayer.player.AbstractPlayer p = mVideoView.getMediaPlayer();
+                    if (!(p instanceof xyz.doikki.videoplayer.exo.ExoMediaPlayer)) return;
+                    long pos = 0;
+                    boolean playing = false;
+                    try {
+                        pos = p.getCurrentPosition();
+                        playing = p.isPlaying();
+                    } catch (Throwable ignored) {
+                    }
+                    if ((!playing || pos <= 0) && attempt < 30) {
+                        jyStartPrefetchWhenReady(url, headers, attempt + 1);
+                        return;
+                    }
+                    com.github.tvbox.osc.util.JoyingLog.log("缓存", "起播位置就绪 " + pos + "ms 等待="
+                            + (attempt * 500) + "ms");
+                    jyStartPrefetchNow(url, headers, p);
+                    jyScheduleNextWatch();
+                } catch (Throwable th) {
+                    com.github.tvbox.osc.util.JoyingLog.error("缓存", "启动预取失败", th);
+                }
+            }
+        }, attempt == 0 ? 1000 : 500);
+    }
+
+    private xyz.doikki.videoplayer.exo.ExoMediaPlayer jyExoPlayer() {
+        try {
+            if (mVideoView == null) return null;
+            xyz.doikki.videoplayer.player.AbstractPlayer p = mVideoView.getMediaPlayer();
+            return p instanceof xyz.doikki.videoplayer.exo.ExoMediaPlayer
+                    ? (xyz.doikki.videoplayer.exo.ExoMediaPlayer) p : null;
+        } catch (Throwable th) {
+            return null;
+        }
+    }
+
+    // ExoPlayer 只允许在主线程访问；预取线程只能读这几个快照，绝不能在子线程碰播放器
+    private volatile long jySnapPos = 0L;
+    private volatile long jySnapAhead = -1L;
+    private volatile boolean jySnapPlaying = false;
+    private volatile boolean jySnapWantPlay = false;
+
+    private final Runnable jySnapTick = new Runnable() {
+        @Override
+        public void run() {
+            updateJySnapshot();
+            if (mHandler != null) mHandler.postDelayed(this, 500L);
+        }
+    };
+
+    /** 只在主线程调用 */
+    private void updateJySnapshot() {
+        xyz.doikki.videoplayer.exo.ExoMediaPlayer ep = jyExoPlayer();
+        if (ep == null) {
+            jySnapAhead = -1L;
+            jySnapPlaying = false;
+            jySnapWantPlay = false;
+            return;
+        }
+        try {
+            jySnapPos = ep.getCurrentPosition();
+            jySnapAhead = ep.jyBufferedAheadMs();
+            jySnapPlaying = ep.isPlaying();
+            jySnapWantPlay = ep.jyPlayWhenReady();
+        } catch (Throwable ignored) {
+        }
+        try {
+            long pos = jySnapPos;
+            boolean jump = jySeekLastPos > 0 && Math.abs(pos - jySeekLastPos) > 5_000L;
+            if (jump) {
+                // 连续拖动时以最后一次落点重新计时，量出来才是「一次 seek」的真实耗时
+                jySeekProbing = true;
+                jySeekProbeStart = System.currentTimeMillis();
+                jySeekProbeTarget = pos;
+                jySeekProbeStartState =
+                        com.github.tvbox.osc.player.cache.JyHlsPrefetcher.cachedStateAt(pos);
+                com.github.tvbox.osc.player.cache.JyCacheStats.markSeek();
+                if (mHandler != null) {
+                    mHandler.removeCallbacks(jySeekProbeTick);
+                    mHandler.postDelayed(jySeekProbeTick, 30L);
+                }
+            }
+            jySeekLastPos = pos;
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void startJySnapshot() {
+        updateJySnapshot();
+        if (mHandler != null) {
+            mHandler.removeCallbacks(jySnapTick);
+            mHandler.postDelayed(jySnapTick, 500L);
+        }
+    }
+
+    private void jyStartPrefetchNow(final String url, final Map<String, String> headers,
+                                    final xyz.doikki.videoplayer.player.AbstractPlayer p) {
+        startJySnapshot();
+        JyHlsPrefetcher.start(requireContext().getApplicationContext(), url, headers, new JyHlsPrefetcher.PositionProvider() {
+            @Override
+            public long positionMs() {
+                return jySnapPos;
+            }
+
+            @Override
+            public long bufferedAheadMs() {
+                return jySnapAhead;
+            }
+
+            @Override
+            public boolean playing() {
+                return jySnapPlaying;
+            }
+
+            @Override
+            public boolean playWhenReady() {
+                return jySnapWantPlay;
+            }
+        });
+    }
+
+
+    /** 聚映 0.1.80d：每 15 秒观察一次，后半段触发下一集前 5 分钟预取 */
+    private void jyScheduleNextWatch() {
+        if (mHandler == null || jyNextWatchOn) return;
+        jyNextWatchOn = true;
+        mHandler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (!isAdded() || mVideoView == null) {
+                        jyNextWatchOn = false;
+                        return;
+                    }
+                    jyMaybePrefetchNext();
+                    if (mHandler != null) mHandler.postDelayed(this, 15_000L);
+                } catch (Throwable th) {
+                    jyNextWatchOn = false;
+                }
+            }
+        }, 10_000L);
+    }
+
+    private void jyMaybePrefetchNext() {
+        if (!jyCacheSwitchOn()) return;   // 缓存总开关关掉时，下一集前缀也不预取
+        if (!jyNextPrefetchOn()) return;
+        if (mVodInfo == null || mVodInfo.seriesMap == null) return;
+        java.util.List<VodInfo.VodSeries> list = mVodInfo.seriesMap.get(mVodInfo.playFlag);
+        if (list == null || list.isEmpty()) return;
+        final int idx = mVodInfo.getplayIndex();
+        if (idx + 1 >= list.size()) return;
+        if (jyNextPrefetchFor == idx) return;
+        xyz.doikki.videoplayer.player.AbstractPlayer p = mVideoView.getMediaPlayer();
+        if (!(p instanceof xyz.doikki.videoplayer.exo.ExoMediaPlayer)) return;
+        long pos;
+        long dur;
+        long ahead;
+        try {
+            pos = p.getCurrentPosition();
+            dur = p.getDuration();
+            ahead = ((xyz.doikki.videoplayer.exo.ExoMediaPlayer) p).jyBufferedAheadMs();
+        } catch (Throwable th) {
+            return;
+        }
+        if (dur <= 0 || pos <= 0) return;
+        if (ahead < 20_000L) return;
+        // 触发条件 B：进度 >40%，或剩余 <8 分钟
+        boolean lateHalf = pos > dur * 4 / 10;
+        boolean nearEnd = dur - pos < 8L * 60L * 1000L;
+        if (!lateHalf && !nearEnd) return;
+
+        jyNextPrefetchFor = idx;
+        final String nextEpUrl = list.get(idx + 1).url;
+        final String srcKey = sourceKey;
+        final String playFlag = mVodInfo.playFlag;
+        final int nextIndex = idx + 1;
+        final xyz.doikki.videoplayer.exo.ExoMediaPlayer ep = (xyz.doikki.videoplayer.exo.ExoMediaPlayer) p;
+        com.github.tvbox.osc.util.JoyingLog.log("缓存", "下一集前缀触发 第" + (nextIndex + 1) + "集 进度="
+                + pos + "/" + dur + " 缓冲=" + ahead);
+        final android.content.Context appCtx = requireContext().getApplicationContext();
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                JyNextEpResolver.Result r = JyNextEpResolver.resolve(srcKey, playFlag, nextEpUrl);
+                if (r == null) return;
+                JyHlsPrefetcher.startPrefix(appCtx, r.url, r.headers,
+                        new JyHlsPrefetcher.PositionProvider() {
+                            @Override
+                            public long positionMs() {
+                                return 0;
+                            }
+
+                            // 0.1.80o：这几个值一律读主线程快照，别在子线程碰播放器
+                            @Override
+                            public long bufferedAheadMs() {
+                                return jySnapAhead;
+                            }
+
+                            @Override
+                            public boolean playing() {
+                                return jySnapPlaying;
+                            }
+
+                            @Override
+                            public boolean playWhenReady() {
+                                return jySnapWantPlay;
+                            }
+                        }, JyHlsPrefetcher.PREFIX_MS, jyEpisodeNamespace(nextIndex));
+            }
+        }, "jy-next-ep-resolve");
+        t.setDaemon(true);
+        t.start();
     }
 
     private void initSubtitleView() {
@@ -1204,7 +1597,8 @@ public class PlayFragment extends BaseLazyFragment {
         }
         try {
             if (!mVodPlayerCfg.has("pl")) {
-                int playType = Hawk.get(HawkConfig.PLAY_TYPE, 1);
+                // 聚映 0.1.80d：默认 Exo，失败自动回退 IJK
+                int playType = Hawk.get(HawkConfig.PLAY_TYPE, 2);
                 boolean configurationFile = HawkUtils.getVodPlayerPreferredConfigurationFile();
                 int playerType = sourceBean.getPlayerType();
                 if (configurationFile && playerType != -1) {
@@ -1291,6 +1685,10 @@ public class PlayFragment extends BaseLazyFragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        // 聚映 0.1.80c：退出播放页停掉预取线程
+        JyHlsPrefetcher.cancelAll();
+        jyNextWatchOn = false;
+        if (mHandler != null) mHandler.removeCallbacksAndMessages(null);
         if(executorService!=null){
             executorService.shutdownNow();
             executorService = null;
@@ -1448,6 +1846,9 @@ public class PlayFragment extends BaseLazyFragment {
 
     public void play(boolean reset) {
     	if (mVodInfo == null) return;
+        // 聚映 0.1.80c：换集先停掉上一集的 HLS 预取，避免后台偷跑流量
+        JyHlsPrefetcher.cancelAll();
+        jyFallenBackUrl = null;
         refreshNextBtnVisible();
         applyOrientationUi();
         VodInfo.VodSeries vs = mVodInfo.seriesMap.get(mVodInfo.playFlag).get(mVodInfo.getplayIndex());

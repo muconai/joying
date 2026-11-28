@@ -77,7 +77,7 @@ public final class ExoMediaSourceHelper {
 
     @SuppressLint("UnsafeOptInUsageError")
     private static synchronized ExtractorsFactory getExtractorsFactory() {
-        return new DefaultExtractorsFactory().setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ENABLE_HDMV_DTS_AUDIO_STREAMS).setTsExtractorTimestampSearchBytes(TsExtractor.DEFAULT_TIMESTAMP_SEARCH_BYTES * 3);
+        return new DefaultExtractorsFactory().setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ENABLE_HDMV_DTS_AUDIO_STREAMS).setTsExtractorTimestampSearchBytes(TsExtractor.DEFAULT_TIMESTAMP_SEARCH_BYTES * 10);
 
     }
 
@@ -129,11 +129,11 @@ public final class ExoMediaSourceHelper {
             case C.TYPE_DASH:
                 return new DashMediaSource.Factory(factory).createMediaSource(MediaItem.fromUri(contentUri));
             case C.TYPE_HLS:
-                return new HlsMediaSource.Factory(mHttpDataSourceFactory)
+                // 聚映 0.1.80c：HLS 也必须走缓存工厂，否则 m3u8 分片永远进不了 SimpleCache
+                return new HlsMediaSource.Factory(factory)
                         .setAllowChunklessPreparation(true)
                         .setExtractorFactory(new MyHlsExtractorFactory())
                         .createMediaSource(MediaItem.fromUri(contentUri));
-            //return new HlsMediaSource.Factory(factory).createMediaSource(MediaItem.fromUri(contentUri));
             default:
             case C.TYPE_OTHER:
                 return new ProgressiveMediaSource.Factory(factory).createMediaSource(MediaItem.fromUri(contentUri));
@@ -154,21 +154,40 @@ public final class ExoMediaSourceHelper {
 
     @SuppressLint("UnsafeOptInUsageError")
     private DataSource.Factory getCacheDataSourceFactory() {
-        if (mCache == null) {
-            mCache = newCache();
+        try {
+            if (mCache == null) {
+                mCache = newCache();
+            }
+            CacheDataSource.Factory f = new CacheDataSource.Factory()
+                    .setCache(mCache)
+                    .setCacheKeyFactory(com.github.tvbox.osc.player.cache.JyCacheKeyFactory.INSTANCE)
+                    .setUpstreamDataSourceFactory(getDataSourceFactory())
+                    .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
+            // 0.1.80r：把「这次读有没有命中缓存」量化出来。
+            // cachedBytesRead<=0 就是整段回源，灰条说「完整」却还卡时，日志里能直接看到。
+            f.setEventListener(new CacheDataSource.EventListener() {
+                @Override
+                public void onCachedBytesRead(long cacheSizeBytes, long cachedBytesRead) {
+                    com.github.tvbox.osc.player.cache.JyCacheStats.onRead(cachedBytesRead);
+                }
+
+                @Override
+                public void onCacheIgnored(int reason) {
+                    com.github.tvbox.osc.player.cache.JyCacheStats.onIgnored();
+                }
+            });
+            return f;
+        } catch (Throwable th) {
+            // 缓存底座起不来时退回直连，绝不让播放被缓存拖死
+            com.github.tvbox.osc.util.JoyingLog.error("缓存", "缓存工厂创建失败，退回直连", th);
+            return getDataSourceFactory();
         }
-        return new CacheDataSource.Factory()
-                .setCache(mCache)
-                .setUpstreamDataSourceFactory(getDataSourceFactory())
-                .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
     }
 
     @SuppressLint("UnsafeOptInUsageError")
     private Cache newCache() {
-        return new SimpleCache(
-                new File(FileUtils.getExternalCachePath(), "exo-video-cache"),//缓存目录
-                new LeastRecentlyUsedCacheEvictor(512 * 1024 * 1024),//缓存大小，默认512M，使用LRU算法实现
-                new StandaloneDatabaseProvider(mAppContext));
+        // 聚映 0.1.80c：统一走进程内单例（4GB LRU，目录 getExternalFilesDir/video-cache）
+        return com.github.tvbox.osc.player.cache.JyVideoCache.get();
     }
 
     /**
@@ -219,6 +238,15 @@ public final class ExoMediaSourceHelper {
             }
             mHttpDataSourceFactory.setDefaultRequestProperties(headers);
         }
+    }
+
+    /** 聚映 0.1.80c：预取器复用同一份 OkHttpClient 与 UA，避免二次建连接池 */
+    public OkHttpClient getOkClient() {
+        return mOkClient;
+    }
+
+    public String getUserAgent() {
+        return mUserAgent;
     }
 
     public void setCache(Cache cache) {

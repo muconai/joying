@@ -155,6 +155,8 @@ public class DetailActivity extends BaseActivity {
     private boolean jyPhone = false;
     private boolean jyLandscape = false;
     private boolean jyHasHistory = false;
+    /** 聚映 0.1.80m：从历史「继续播放」进来，进专辑页后自动起播一次 */
+    private boolean jyAutoPlayPending = false;
     private int jyResumeIndex = 0;
     private TextView jyResumeHint;
     private boolean jyStarted = false;
@@ -241,6 +243,7 @@ public class DetailActivity extends BaseActivity {
     @Override
     protected void init() {
         EventBus.getDefault().register(this);
+        jyAutoPlayPending = getIntent().getBooleanExtra("jyAutoPlay", false);
         initReceiver();
         initView();
         initNoDataPanel();
@@ -1218,6 +1221,7 @@ public class DetailActivity extends BaseActivity {
                             llPlayerFragmentContainer.setVisibility(View.GONE);
                             llPlayerFragmentContainerBlock.setVisibility(View.VISIBLE);
                             ivThumb.setVisibility(View.VISIBLE);
+                            jyPostAutoPlayIfNeeded();
                         } else if (showPreview) {
                             jumpToPlay();
                             llPlayerFragmentContainer.setVisibility(View.VISIBLE);
@@ -1239,6 +1243,31 @@ public class DetailActivity extends BaseActivity {
                 }
             }
         });
+    }
+
+    /**
+     * 聚映 0.1.80m：历史页点「继续播放」→ 进专辑页后自动起播一次（等价于点播放键 jumpToPlay）。
+     * 只在有历史进度、且剧集已就绪时触发；不再重复触发，从播放返回后不会二次起播。
+     */
+    private void jyPostAutoPlayIfNeeded() {
+        if (!jyAutoPlayPending) return;
+        jyAutoPlayPending = false;
+        if (!jyHasHistory || vodInfo == null || vodInfo.seriesMap == null
+                || vodInfo.seriesMap.isEmpty() || tvPlay == null) return;
+        tvPlay.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (isFinishing() || jyStarted) return;
+                    if (tvPlay.getVisibility() != View.VISIBLE) return;
+                    com.github.tvbox.osc.util.JoyingLog.log("历史", "继续播放：自动起播 "
+                            + (vodInfo == null ? "" : vodInfo.name));
+                    jumpToPlay();
+                } catch (Throwable th) {
+                    com.github.tvbox.osc.util.JoyingLog.error("历史", "自动起播失败", th);
+                }
+            }
+        }, 600);
     }
 
     /** 聚映：切换播放线路（原 refresh 内联逻辑抽出来，触摸点击与遥控选中共用） */
