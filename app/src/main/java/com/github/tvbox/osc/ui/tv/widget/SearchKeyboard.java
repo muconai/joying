@@ -1,6 +1,7 @@
 package com.github.tvbox.osc.ui.tv.widget;
 
 import android.content.Context;
+import android.content.res.Resources;
 import android.util.AttributeSet;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -17,7 +18,6 @@ import com.chad.library.adapter.base.BaseQuickAdapter;
 import com.chad.library.adapter.base.BaseViewHolder;
 import com.chad.library.adapter.base.entity.MultiItemEntity;
 import com.github.tvbox.osc.R;
-import com.github.tvbox.osc.ui.activity.HomeActivity;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -31,7 +31,8 @@ import java.util.List;
  */
 public class SearchKeyboard extends FrameLayout {
     private RecyclerView mRecyclerView;
-    private List<String> keys = Arrays.asList(HomeActivity.getRes().getString(R.string.act_search_rem), HomeActivity.getRes().getString(R.string.act_search_del), "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0");
+    /** 聚映 0.1.80：改为构造期用自身 context 取资源，不再依赖 HomeActivity 的静态 res（否则 SearchActivity 先于 HomeActivity 启动时 NPE） */
+    private List<String> keys = new ArrayList<>();
     private List<Keyboard> keyboardList = new ArrayList<>();
     private OnSearchKeyListener searchKeyListener;
     private OnFocusChangeListener focusChangeListener = new OnFocusChangeListener() {
@@ -53,7 +54,13 @@ public class SearchKeyboard extends FrameLayout {
 
     public SearchKeyboard(@NonNull Context context, @Nullable AttributeSet attrs, @AttrRes int defStyleAttr) {
         super(context, attrs, defStyleAttr);
+        initKeys(context);
         initView();
+    }
+
+    private void initKeys(Context context) {
+        Resources res = context.getResources();
+        keys = Arrays.asList(res.getString(R.string.act_search_rem), res.getString(R.string.act_search_del), "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0");
     }
 
     private void initView() {

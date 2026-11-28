@@ -285,6 +285,19 @@ public final class PlayerUtils {
     }
 
     /**
+     * 聚映 0.1.79o：按视频总时长决定时间格式
+     * 总时长不足 1 小时 -> MM:SS；1 小时及以上 -> HH:MM:SS（与原来一致）
+     */
+    public static String stringForTimeVod(int timeMs, int durationMs) {
+        if (durationMs < 3600 * 1000) {
+            int totalSeconds = Math.max(0, timeMs) / 1000;
+            return String.format(Locale.getDefault(), "%02d:%02d",
+                    (totalSeconds / 60) % 60, totalSeconds % 60);
+        }
+        return stringForTimeVod(timeMs);
+    }
+
+    /**
      * 获取集合的快照
      */
     @NonNull

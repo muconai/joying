@@ -261,6 +261,13 @@ public class VodController extends BaseController {
 
     LinearLayout mDanmuSetting;
 
+    // 聚映 0.1.79：横屏第二行
+    private LinearLayout jyRow2;
+    private LinearLayout jyRow2Left;
+    private LinearLayout jyRow2Right;
+    private com.github.tvbox.osc.ui.widget.JyDanmuSwitchView mDanmuSwitch;
+    private TextView jyEpisodeBtn;
+
     private boolean hasDanmu = false;
 
     //center LOCK button    
@@ -536,7 +543,7 @@ public class VodController extends BaseController {
                 long duration = mControlWrapper.getDuration();
                 long newPosition = (duration * progress) / seekBar.getMax();
                 if (mCurrentTime != null)
-                    mCurrentTime.setText(stringForTimeVod((int) newPosition));
+                    mCurrentTime.setText(stringForTimeVod((int) newPosition, (int) duration));
             }
 
             @Override
@@ -662,24 +669,12 @@ public class VodController extends BaseController {
             }
         });
         // Button : SCALE video size ------------------------------------
+        // 聚映 0.1.79q：点「缩放」改成右侧「画面比例」抽屉，长按仍然是横竖屏切换
         mPlayerScaleBtn.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View view) {
-                mHandler.removeCallbacks(mHideBottomRunnable);
-                mHandler.postDelayed(mHideBottomRunnable, 8000);
-                try {
-                    int scaleType = mPlayerConfig.getInt("sc");
-                    scaleType++;
-                    if (scaleType > 5)
-                        scaleType = 0;
-                    mPlayerConfig.put("sc", scaleType);
-                    updatePlayerCfgView();
-                    listener.updatePlayerCfg();
-                    mControlWrapper.setScreenScaleType(scaleType);
-//                    Toast.makeText(getContext(), PlayerHelper.getScaleName(mPlayerConfig.getInt("sc")), Toast.LENGTH_SHORT).show();
-                } catch (JSONException e) {
-                    e.printStackTrace();
-                }
+                jyShowScalePanel();
+                jyHoldBottom();
             }
         });
         // takagen99 : Long Press to change orientation
@@ -696,38 +691,6 @@ public class VodController extends BaseController {
             }
         });
         // Button : CHANGE player type ------------------------------------
-//        mPlayerBtn.setOnClickListener(new OnClickListener() {
-//            @Override
-//            public void onClick(View view) {
-//                try {
-//                    int playerType = mPlayerConfig.getInt("pl");
-//                    boolean playerVail = false;
-//                    do {
-//                        playerType++;
-//                        if (playerType <= 2) {
-//                            playerVail = true;
-//                        } else if (playerType == 10) {
-//                            playerVail = mxPlayerExist;
-//                        } else if (playerType == 11) {
-//                            playerVail = reexPlayerExist;
-//                        } else if (playerType == 12) {
-//                            playerVail = KodiExist;
-//                        } else if (playerType > 12) {
-//                            playerType = 0;
-//                            playerVail = true;
-//                        }
-//                    } while (!playerVail);
-//                    mPlayerConfig.put("pl", playerType);
-//                    updatePlayerCfgView();
-//                    listener.updatePlayerCfg();
-//                    listener.replay(false);
-//                    // hideBottom();
-//                } catch (JSONException e) {
-//                    e.printStackTrace();
-//                }
-//                mPlayerBtn.requestFocus();
-//            }
-//        });
         mPlayerBtn.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -739,79 +702,55 @@ public class VodController extends BaseController {
                     players.add(1);  // IJK
                     players.add(2);  // Exo
                     players.add(3);  // Ali
-                    if (mxPlayerExist) {
-                        players.add(10);
-                    }
-                    if (reexPlayerExist) {
-                        players.add(11);
-                    }
-                    if (KodiExist) {
-                        players.add(12);
-                    }
-                    SelectDialog<Integer> dialog = new SelectDialog<>(mActivity);
-                    dialog.setTip(HomeActivity.getRes().getString(R.string.dia_player));
-                    dialog.setAdapter(null, new SelectDialogAdapter.SelectDialogInterface<Integer>() {
-                        @Override
-                        public void click(Integer value, int pos) {
-                            try {
-                                dialog.cancel();
-                                int thisPlayType = players.get(pos);
-                                mPlayerConfig.put("pl", thisPlayType);
-                                updatePlayerCfgView();
-                                listener.updatePlayerCfg();
-                                listener.replay(false);
-                            } catch (Exception e) {
-                                e.printStackTrace();
+                    if (mxPlayerExist) players.add(10);
+                    if (reexPlayerExist) players.add(11);
+                    if (KodiExist) players.add(12);
+
+                    // 聚映 0.1.79q：右侧满高抽屉，选中行=近白底 + 橙条 + 橙「当前」胶囊
+                    final com.github.tvbox.osc.ui.widget.JyPopPanel panel =
+                            new com.github.tvbox.osc.ui.widget.JyPopPanel(mActivity,
+                                    com.github.tvbox.osc.ui.widget.JyPopPanel.WIDTH_DP);
+                    panel.setHeader("选择播放器", "当前 " + PlayerHelper.getPlayerName(defaultPos));
+                    LinearLayout list = new LinearLayout(getContext());
+                    list.setOrientation(LinearLayout.VERTICAL);
+                    for (int i = 0; i < players.size(); i++) {
+                        final int type = players.get(i);
+                        boolean cur = type == defaultPos;
+                        LinearLayout row = com.github.tvbox.osc.ui.widget.JyPlayerPanels
+                                .cardRow(getContext(),
+                                        PlayerHelper.getPlayerName(type),
+                                        cur, "播放 ›", "当前");
+                        row.setOnClickListener(new OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                panel.dismiss();
+                                try {
+                                    mPlayerConfig.put("pl", type);
+                                    updatePlayerCfgView();
+                                    listener.updatePlayerCfg();
+                                    listener.replay(false);
+                                } catch (Exception e) {
+                                    e.printStackTrace();
+                                }
                             }
-                        }
-
-                        @Override
-                        public String getDisplay(Integer val) {
-                            return PlayerHelper.getPlayerName(val);
-                        }
-                    }, new DiffUtil.ItemCallback<Integer>() {
-                        @Override
-                        public boolean areItemsTheSame(@NonNull @NotNull Integer oldItem, @NonNull @NotNull Integer newItem) {
-                            return oldItem.intValue() == newItem.intValue();
-                        }
-
-                        @Override
-                        public boolean areContentsTheSame(@NonNull @NotNull Integer oldItem, @NonNull @NotNull Integer newItem) {
-                            return oldItem.intValue() == newItem.intValue();
-                        }
-                    }, players, defaultPos);
-                    dialog.show();
+                        });
+                        list.addView(row);
+                    }
+                    panel.getBody().addView(list);
+                    panel.getBody().addView(com.github.tvbox.osc.ui.widget.JyPlayerPanels
+                            .note(getContext(), "切换后当前集重新起播，进度会保留"));
+                    jyShowPanel(panel);
                 } catch (JSONException e) {
                     e.printStackTrace();
                 }
             }
         });
-        // Button : IJK select software or hardware decoding --------------------
+        // Button : 解码方式（0.1.79q：从「点一次循环」改成右侧抽屉，选项来自配置里的 ijk 组）
         mPlayerIJKBtn.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View view) {
-                try {
-                    String ijk = mPlayerConfig.getString("ijk");
-                    List<IJKCode> codecs = ApiConfig.get().getIjkCodes();
-                    for (int i = 0; i < codecs.size(); i++) {
-                        if (ijk.equals(codecs.get(i).getName())) {
-                            if (i >= codecs.size() - 1)
-                                ijk = codecs.get(0).getName();
-                            else {
-                                ijk = codecs.get(i + 1).getName();
-                            }
-                            break;
-                        }
-                    }
-                    mPlayerConfig.put("ijk", ijk);
-                    updatePlayerCfgView();
-                    listener.updatePlayerCfg();
-                    listener.replay(false);
-                    // hideBottom();
-                } catch (JSONException e) {
-                    e.printStackTrace();
-                }
-                mPlayerIJKBtn.requestFocus();
+                jyShowDecodePanel();
+                jyHoldBottom();
             }
         });
         // Button : Subtitle selection ----------------------------------------
@@ -1044,6 +983,9 @@ public class VodController extends BaseController {
             listener.showDanmuSetting();
         });
 
+        // 聚映 0.1.79j：第二行的点击逻辑必须最后挂，否则会被上面原有的监听覆盖
+        jyBuildSecondRow();
+
     }
 
     /** 聚映 0.1.40：小窗时不显示播放器自带返回（页面已有返回），横屏时再显示 */
@@ -1134,7 +1076,12 @@ public class VodController extends BaseController {
             mPlayerScaleTxt.setText(PlayerHelper.getScaleName(mPlayerConfig.getInt("sc")));
             mPlayerIJKBtn.setText(mPlayerConfig.getString("ijk"));
             mPlayerIJKBtn.setVisibility(playerType == 1 ? VISIBLE : GONE);
-            mFFwdTxt.setText("x" + mPlayerConfig.getDouble("sp"));
+            // 聚映 0.1.79：手机横屏第二行倍速只显示文字，倍数进抽屉里看
+            if (ScreenUtils.isTv(getContext())) {
+                mFFwdTxt.setText("x" + mPlayerConfig.getDouble("sp"));
+            } else {
+                mFFwdTxt.setText("倍速");
+            }
             mPlayerTimeStartBtn.setText(PlayerUtils.stringForTime(mPlayerConfig.getInt("st") * 1000));
             mPlayerTimeSkipBtn.setText(PlayerUtils.stringForTime(mPlayerConfig.getInt("et") * 1000));
             mPlayerTimeStepBtn.setText(Hawk.get(HawkConfig.PLAY_TIME_STEP, 5) + "s");
@@ -1146,9 +1093,73 @@ public class VodController extends BaseController {
     }
 
     /** 聚映 0.1.71：竖屏控制条不显示时间（横屏保留） */
+    /** 上一次是竖屏还是横屏：用来判断「方向真的变了」，变了才收二级抽屉 */
+    private Boolean jyLastPortrait = null;
+
     public void setPortraitUi(boolean portrait) {
+        // 聚映 0.1.79s：横竖屏切换时右侧抽屉必须立刻收回，
+        // 否则 PopupWindow 还留在旧坐标上，转回竖屏会飘在小窗外面
+        if (jyLastPortrait == null) {
+            jyLastPortrait = portrait;
+        } else if (jyLastPortrait != portrait) {
+            jyLastPortrait = portrait;
+            com.github.tvbox.osc.ui.widget.JyPopPanel.dismissShowing();
+        }
         View g = findViewById(R.id.jyTimeGroup);
+        // 聚映 0.1.79：竖屏小窗底栏加时间进度（当前/总时长）
         if (g != null) g.setVisibility(portrait ? GONE : VISIBLE);
+        // 聚映 0.1.79：竖屏小窗隐藏「更多」与其功能行；横屏改成常驻两行
+        if (!ScreenUtils.isTv(getContext())) {
+            View jyMore = findViewById(R.id.jyMoreBtn);
+            View jyScroll = findViewById(R.id.jyUtilityScroll);
+            if (jyMore != null) jyMore.setVisibility(GONE);
+            if (jyScroll != null) jyScroll.setVisibility(GONE);
+            View row2 = findViewById(R.id.jyRow2);
+            if (row2 != null) row2.setVisibility(portrait ? GONE : VISIBLE);
+        }
+        // 聚映 0.1.79：上一集图标与下一集统一（22dp → 30dp），只改手机端
+        if (!ScreenUtils.isTv(getContext()) && mPreBtn instanceof ViewGroup) {
+            View preIcon = ((ViewGroup) mPreBtn).getChildAt(0);
+            if (preIcon != null) {
+                int sz = xyz.doikki.videoplayer.util.PlayerUtils.dp2px(getContext(), 30);
+                LinearLayout.LayoutParams plp = (LinearLayout.LayoutParams) preIcon.getLayoutParams();
+                if (plp == null) plp = new LinearLayout.LayoutParams(sz, sz);
+                if (plp.width != sz || plp.height != sz) {
+                    plp.width = sz;
+                    plp.height = sz;
+                    preIcon.setLayoutParams(plp);
+                }
+            }
+        }
+        // 聚映 0.1.79h：横屏 暂停 / 下一集 40dp（1.33 倍），点击区 46dp；
+        // 竖屏必须显式复位成 XML 原值（暂停 26dp / 下一集 30dp，点击区 34dp），
+        // 否则横屏放大后转回竖屏会保留 40dp，看起来“变大了”。
+        if (!ScreenUtils.isTv(getContext())) {
+            // 聚映 0.1.79o：进度行 56dp -> 32dp（横屏），竖屏小窗复位 56dp
+            jySetHeight(findViewById(R.id.vod_control_bar), portrait ? 56 : 32);
+            jySetHeight(findViewById(R.id.jyMoreBtn), portrait ? 56 : 32);
+            if (portrait) {
+                jyScaleButton(mPauseBtn, 26, 34, 56);
+                jyScaleButton(mNextBtn, 30, 34, 56);
+            } else {
+                jyScaleButton(mPauseBtn, 40, 46, 32);
+                jyScaleButton(mNextBtn, 40, 46, 32);
+            }
+        }
+        if (mNextBtn != null && mNextBtn.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams nlp = (ViewGroup.MarginLayoutParams) mNextBtn.getLayoutParams();
+            int ms = xyz.doikki.videoplayer.util.PlayerUtils.dp2px(getContext(), portrait ? -6 : 0);
+            if (nlp.getMarginStart() != ms) {
+                nlp.setMarginStart(ms);
+                mNextBtn.setLayoutParams(nlp);
+            }
+        }
+        // 聚映 0.1.79h：横屏 横竖屏按钮 27dp（图形是满框的，按图形高度与 40dp 暂停对齐），点击区 35dp；
+        // 竖屏小窗维持 20dp / 42dp
+        if (mLvPortraitBtn != null && !ScreenUtils.isTv(getContext())) {
+            jyScaleButton(findViewById(R.id.landscape_portrait), portrait ? 20 : 27,
+                    portrait ? 42 : 35, portrait ? 56 : 32);
+        }
         // 聚映 0.1.73：横屏时前置摄像头孔位落在屏幕左侧居中，锁右移避开；竖屏保持原 12dp
         // 聚映 0.1.74：竖屏 22dp 不变，横屏放大到 26dp（实机反馈横屏偏小）
         if (mLockView != null) {
@@ -1163,6 +1174,596 @@ public class VodController extends BaseController {
                         xyz.doikki.videoplayer.util.PlayerUtils.dp2px(getContext(), portrait ? 12 : 56));
             }
             mLockView.setLayoutParams(lp);
+        }
+    }
+
+    // ===================== 聚映 0.1.79：横屏第二行 =====================
+
+    private int jyDp(int v) {
+        return xyz.doikki.videoplayer.util.PlayerUtils.dp2px(getContext(), v);
+    }
+
+    private void jyHoldBottom() {
+        mHandler.removeCallbacks(mHideBottomRunnable);
+        mHandler.postDelayed(mHideBottomRunnable, 8000);
+    }
+
+    private void jyMoveToLeftRow(View v, int marginStartDp) {
+        if (v == null || jyRow2Left == null) return;
+        ViewGroup parent = (ViewGroup) v.getParent();
+        if (parent != null) parent.removeView(v);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, jyDp(32));
+        lp.setMarginStart(jyDp(marginStartDp));
+        lp.gravity = android.view.Gravity.CENTER_VERTICAL;
+        jyRow2Left.addView(v, lp);
+    }
+
+    private void jyMoveToRightRow(View v, int marginStartDp) {
+        if (v == null || jyRow2Right == null) return;
+        ViewGroup parent = (ViewGroup) v.getParent();
+        if (parent != null) parent.removeView(v);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, jyDp(32));
+        lp.setMarginStart(jyDp(marginStartDp));
+        lp.gravity = android.view.Gravity.CENTER_VERTICAL;
+        jyRow2Right.addView(v, 0, lp);
+    }
+
+    /** 把 jyUtilityRow 里的图标搬进第二行，图标本身与点击逻辑都不动 */
+    private void jyBuildSecondRow() {
+        jyRow2 = findViewById(R.id.jyRow2);
+        jyRow2Left = findViewById(R.id.jyRow2Left);
+        jyRow2Right = findViewById(R.id.jyRow2Right);
+        jyEpisodeBtn = findViewById(R.id.jyEpisodeBtn);
+        if (jyRow2 == null || jyRow2Left == null || ScreenUtils.isTv(getContext())) {
+            return;
+        }
+
+        // 0. 左右对位（0.1.79o）：左 50dp = 「下一集」按钮左缘（4dp 边距 + 46dp 暂停点击区）；
+        //    右 41dp = 进度时间右缘（4dp 边距 + 35dp 横竖屏按钮 + 2dp 间距），选集「集」字与时间末位数字右对齐
+        if (jyRow2Left != null) jyRow2Left.setPadding(jyDp(50), 0, 0, 0);
+        if (jyRow2Right != null) jyRow2Right.setPadding(0, 0, jyDp(41), 0);
+
+        // 1. 弹幕（0.1.79q）：还原原版图标 v_danmu 20dp，点一下=打开「弹幕设置」，开关在弹窗首行
+        if (mDanmuSetting != null) {
+            mDanmuSetting.removeAllViews();
+            mDanmuSwitch = null;
+            ImageView danmuIcon = new ImageView(getContext());
+            danmuIcon.setImageResource(R.drawable.v_danmu);
+            danmuIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            mDanmuSetting.addView(danmuIcon, new LinearLayout.LayoutParams(jyDp(20), jyDp(20)));
+            mDanmuSetting.setBackground(null);
+            mDanmuSetting.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (listener != null) listener.showDanmuSetting();
+                    jyHoldBottom();
+                }
+            });
+            mDanmuSetting.setOnLongClickListener(new OnLongClickListener() {
+                @Override
+                public boolean onLongClick(View v) {
+                    if (listener != null) listener.showDanmuSetting();
+                    jyHoldBottom();
+                    return true;
+                }
+            });
+            jyMoveToLeftRow(mDanmuSetting, 0);
+        }
+
+        // 2. 缩放（图标 + 16:9）
+        if (mPlayerScaleBtn != null) {
+            mPlayerScaleBtn.setBackground(null);
+            jySetIconSize(mPlayerScaleBtn, 25, 25);
+            jyMoveToLeftRow(mPlayerScaleBtn, 20);
+            if (mPlayerScaleTxt != null) {
+                mPlayerScaleTxt.setTextSize(12.5f);
+                jyMoveToLeftRow(mPlayerScaleTxt, 3);
+            }
+        }
+
+        // 3. 字幕
+        if (mSubtitleBtn != null) {
+            mSubtitleBtn.setBackground(null);
+            jySetIconSize(mSubtitleBtn, 28, 28);
+            jyMoveToLeftRow(mSubtitleBtn, 22);
+        }
+
+        // 4. 音轨
+        if (mAudioTrackBtn != null) {
+            mAudioTrackBtn.setBackground(null);
+            jySetIconSize(mAudioTrackBtn, 25, 25);
+            jyMoveToLeftRow(mAudioTrackBtn, 22);
+        }
+
+        // 5. 内核（图标 + 播放器名）
+        if (mPlayerBtn != null) {
+            mPlayerBtn.setBackground(null);
+            jySetIconSize(mPlayerBtn, 25, 25);
+            jyMoveToLeftRow(mPlayerBtn, 22);
+            if (mPlayerTxt != null) {
+                mPlayerTxt.setVisibility(View.VISIBLE);
+                mPlayerTxt.setTextSize(12.5f);
+                mPlayerTxt.setTextColor(0xFFFFFFFF);
+                LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                tlp.setMarginStart(jyDp(3));
+                mPlayerTxt.setLayoutParams(tlp);
+            }
+        }
+
+        // 6. 硬解
+        if (mPlayerIJKBtn != null) {
+            mPlayerIJKBtn.setBackground(null);
+            mPlayerIJKBtn.setTextSize(12.5f);
+            jyMoveToLeftRow(mPlayerIJKBtn, 22);
+        }
+
+        // 7. 片头（原「跳片」，片头片尾合并成一个二级菜单）
+        if (mPlayerTimeResetBtn != null) {
+            mPlayerTimeResetBtn.setText("片头");
+            mPlayerTimeResetBtn.setTextSize(12.5f);
+            mPlayerTimeResetBtn.setBackground(null);
+            mPlayerTimeResetBtn.setCompoundDrawablesWithIntrinsicBounds(0, 0, 0, 0);
+            mPlayerTimeResetBtn.setPadding(jyDp(2), 0, jyDp(2), 0);
+            mPlayerTimeResetBtn.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    jyShowSkipDialog();
+                    jyHoldBottom();
+                }
+            });
+            mPlayerTimeResetBtn.setOnLongClickListener(null);
+            jyMoveToLeftRow(mPlayerTimeResetBtn, 22);
+        }
+
+        // 8. 倍速（只留文字，点开右侧抽屉）
+        if (mFFwdBtn != null) {
+            if (mFFwdImg != null) mFFwdImg.setVisibility(View.GONE);
+            mFFwdBtn.setBackground(null);
+            mFFwdBtn.setPadding(jyDp(2), 0, jyDp(2), 0);
+            mFFwdTxt.setText("倍速");
+            mFFwdTxt.setTextSize(12.5f);
+            mFFwdTxt.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            mFFwdBtn.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    jyShowSpeedPanel();
+                    jyHoldBottom();
+                }
+            });
+            mFFwdBtn.setOnLongClickListener(null);
+            jyMoveToRightRow(mFFwdBtn, 0);
+        }
+
+        // 9. 选集（点开右侧抽屉）
+        if (jyEpisodeBtn != null) {
+            jyEpisodeBtn.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (mActivity instanceof DetailActivity) {
+                        try {
+                            ((DetailActivity) mActivity).jyShowEpisodePanel(jyEpisodeBtn);
+                        } catch (Throwable th) {
+                            th.printStackTrace();
+                        }
+                    }
+                    jyHoldBottom();
+                }
+            });
+        }
+    }
+
+    /**
+     * 倍速抽屉（0.1.79q）：3 列 × 4 行网格；点任意一档立即生效但**不自动收回**，
+     * 只有点 ✕、控件栏隐藏（点画面 / 超时）、切集或退出时才收。
+     */
+    private void jyShowSpeedPanel() {
+        if (mActivity == null || mFFwdBtn == null) return;
+        float cur = 1.0f;
+        try {
+            cur = (float) mPlayerConfig.getDouble("sp");
+        } catch (Exception ignored) {
+        }
+        final com.github.tvbox.osc.ui.widget.JyPopPanel panel =
+                new com.github.tvbox.osc.ui.widget.JyPopPanel(mActivity,
+                        com.github.tvbox.osc.ui.widget.JyPopPanel.WIDTH_DP);
+        panel.setHeader("倍速设置", "当前 " + jySpeedLabel(cur));
+
+        final float[] speeds = {0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 3.0f, 4.0f, 5.0f};
+        final TextView[] cells = new TextView[speeds.length];
+        LinearLayout grid = new LinearLayout(getContext());
+        grid.setOrientation(LinearLayout.VERTICAL);
+        for (int r = 0; r < 4; r++) {
+            LinearLayout line = new LinearLayout(getContext());
+            line.setOrientation(LinearLayout.HORIZONTAL);
+            for (int c = 0; c < 3; c++) {
+                int idx = r * 3 + c;
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, jyDp(40), 1f);
+                lp.setMarginStart(c == 0 ? 0 : jyDp(7));
+                lp.bottomMargin = r == 3 ? 0 : jyDp(7);
+                if (idx >= speeds.length) {
+                    // 10 档按 3 列排，最后一行留空位保持网格对齐
+                    View hole = new View(getContext());
+                    hole.setBackgroundColor(0x00000000);
+                    line.addView(hole, lp);
+                    continue;
+                }
+                final float v = speeds[idx];
+                boolean isCur = Math.abs(v - cur) < 0.001f;
+                TextView cell = com.github.tvbox.osc.ui.widget.JyPlayerPanels
+                        .gridCell(getContext(), jySpeedLabel(v), isCur);
+                cell.setLayoutParams(lp);
+                cell.setOnClickListener(new OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        jySetSpeed(v);
+                        for (int k = 0; k < speeds.length; k++) {
+                            if (cells[k] != null) {
+                                com.github.tvbox.osc.ui.widget.JyPlayerPanels
+                                        .applyGrid(cells[k], Math.abs(speeds[k] - v) < 0.001f);
+                            }
+                        }
+                        panel.setSubtitle("当前 " + jySpeedLabel(v));
+                        // 只重置控件自动隐藏计时，不关面板
+                        jyHoldBottom();
+                    }
+                });
+                cells[idx] = cell;
+                line.addView(cell, lp);
+            }
+            grid.addView(line, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        panel.getBody().addView(grid);
+
+        jyShowPanel(panel);
+    }
+
+    private String jySpeedLabel(float v) {
+        if (Math.abs(v - Math.round(v)) < 0.001f) return ((int) v) + ".0X";
+        String s = String.valueOf(v);
+        if (s.length() > 4) s = s.substring(0, 4);
+        if (s.endsWith(".")) s = s.substring(0, s.length() - 1);
+        return s + "X";
+    }
+
+    /** 片头二级菜单（原名「跳片」）：片头结束点 + 片尾起点合并，0.1.79q 换成同一套抽屉 */
+    /** 解码方式抽屉（0.1.79q）：选项来自配置里的 ijk 组，切完当前集重新起播 */
+    private void jyShowDecodePanel() {
+        if (mActivity == null) return;
+        String cur = "硬解码";
+        try {
+            cur = mPlayerConfig.getString("ijk");
+        } catch (Exception ignored) {
+        }
+        final List<IJKCode> codecs = ApiConfig.get().getIjkCodes();
+        final com.github.tvbox.osc.ui.widget.JyPopPanel panel =
+                new com.github.tvbox.osc.ui.widget.JyPopPanel(mActivity,
+                        com.github.tvbox.osc.ui.widget.JyPopPanel.WIDTH_DP);
+        panel.setHeader("解码方式", "当前 " + cur);
+        for (int i = 0; i < codecs.size(); i++) {
+            final String name = codecs.get(i).getName();
+            boolean on = name.equals(cur);
+            LinearLayout row = com.github.tvbox.osc.ui.widget.JyPlayerPanels
+                    .cardRow(getContext(), name, on, "切换 ›", "当前");
+            row.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    panel.dismiss();
+                    try {
+                        mPlayerConfig.put("ijk", name);
+                        updatePlayerCfgView();
+                        listener.updatePlayerCfg();
+                        listener.replay(false);
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                }
+            });
+            panel.getBody().addView(row);
+        }
+        panel.getBody().addView(com.github.tvbox.osc.ui.widget.JyPlayerPanels
+                .note(getContext(), "硬解更省电、发热低；画面花屏或卡顿时切软解"));
+        jyShowPanel(panel);
+    }
+
+    /** 画面比例抽屉（0.1.79q）：0 默认 / 16:9 / 4:3 / 填充 / 原始 / 裁剪 */
+    private void jyShowScalePanel() {
+        if (mActivity == null) return;
+        int cur = 0;
+        try {
+            cur = mPlayerConfig.getInt("sc");
+        } catch (Exception ignored) {
+        }
+        final com.github.tvbox.osc.ui.widget.JyPopPanel panel =
+                new com.github.tvbox.osc.ui.widget.JyPopPanel(mActivity,
+                        com.github.tvbox.osc.ui.widget.JyPopPanel.WIDTH_DP);
+        panel.setHeader("画面比例", "当前 " + PlayerHelper.getScaleName(cur));
+        for (int i = 0; i < 6; i++) {
+            final int sc = i;
+            boolean on = i == cur;
+            LinearLayout row = com.github.tvbox.osc.ui.widget.JyPlayerPanels
+                    .cardRow(getContext(), PlayerHelper.getScaleName(i), on, "切换 ›", "当前");
+            row.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    panel.dismiss();
+                    try {
+                        mPlayerConfig.put("sc", sc);
+                        updatePlayerCfgView();
+                        listener.updatePlayerCfg();
+                        mControlWrapper.setScreenScaleType(sc);
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                }
+            });
+            panel.getBody().addView(row);
+        }
+        panel.getBody().addView(com.github.tvbox.osc.ui.widget.JyPlayerPanels
+                .note(getContext(), "长按「缩放」按钮可直接切换横竖屏"));
+        jyShowPanel(panel);
+    }
+
+    private void jyShowSkipDialog() {
+        if (mActivity == null) return;
+        final com.github.tvbox.osc.ui.widget.JyPopPanel panel =
+                new com.github.tvbox.osc.ui.widget.JyPopPanel(mActivity,
+                        com.github.tvbox.osc.ui.widget.JyPopPanel.WIDTH_DP);
+
+        final int[] state = new int[]{jySkipStart(), jySkipEnd()};
+        final boolean[] autoOn = new boolean[]{state[0] > 0 || state[1] > 0};
+        panel.setHeader("片头", "当前：片头 " + jyTimeShort(state[0]) + " / 片尾 "
+                + (state[1] > 0 ? jyTimeShort(state[1]) : "未设"));
+
+        // 自动跳过开关（关掉时把两个值一起清零，否则列表状态会不一致）
+        final TextView[] labels = new TextView[2];
+        panel.getBody().addView(com.github.tvbox.osc.ui.widget.JyPlayerPanels
+                .switchRow(getContext(), "自动跳过片头片尾", autoOn[0],
+                        new com.github.tvbox.osc.ui.widget.JyPlayerPanels.OnSwitch() {
+                            @Override
+                            public void onSwitch(boolean on) {
+                                autoOn[0] = on;
+                                if (!on) {
+                                    jyApplySkip(0, 0);
+                                    if (labels[0] != null) labels[0].setText("00:00");
+                                    if (labels[1] != null) labels[1].setText("00:00");
+                                }
+                            }
+                        }));
+
+        // 片头结束点
+        final TextView stValue = com.github.tvbox.osc.ui.widget.JyPlayerPanels.valueText(getContext());
+        labels[0] = stValue;
+        LinearLayout stRow = com.github.tvbox.osc.ui.widget.JyPlayerPanels
+                .valueRow(getContext(), "片头结束点", stValue, new OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        int current = (int) (mControlWrapper.getCurrentPosition() / 1000);
+                        jyApplySkip(current, jySkipEnd());
+                        stValue.setText(jyTimeShort(current));
+                        autoOn[0] = true;
+                        panel.update();
+                    }
+                });
+        panel.getBody().addView(stRow);
+
+        // 片尾起点
+        final TextView etValue = com.github.tvbox.osc.ui.widget.JyPlayerPanels.valueText(getContext());
+        labels[1] = etValue;
+        LinearLayout etRow = com.github.tvbox.osc.ui.widget.JyPlayerPanels
+                .valueRow(getContext(), "片尾起点", etValue, new OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        int duration = (int) (mControlWrapper.getDuration() / 1000);
+                        int current = (int) (mControlWrapper.getCurrentPosition() / 1000);
+                        int et = Math.max(0, duration - current);
+                        jyApplySkip(jySkipStart(), et);
+                        etValue.setText(jyTimeShort(et));
+                        autoOn[0] = true;
+                        panel.update();
+                    }
+                });
+        panel.getBody().addView(etRow);
+
+        stValue.setText(jyTimeShort(state[0]));
+        etValue.setText(jyTimeShort(state[1]));
+
+        TextView reset = com.github.tvbox.osc.ui.widget.JyPlayerPanels.ghost(getContext(), "恢复默认");
+        reset.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                jyApplySkip(0, 0);
+                stValue.setText("00:00");
+                etValue.setText("00:00");
+                autoOn[0] = false;
+                panel.dismiss();
+            }
+        });
+        panel.getBody().addView(reset);
+        panel.getBody().addView(com.github.tvbox.osc.ui.widget.JyPlayerPanels
+                .note(getContext(), "点「取当前」把当前播放进度设为片头结束 / 片尾起点"));
+
+        jyShowPanel(panel);
+    }
+
+    /** 片头面板里的短时间：分秒即可（hh:mm:ss 太长） */
+    private String jyTimeShort(int seconds) {
+        if (seconds <= 0) return "00:00";
+        int h = seconds / 3600;
+        int m = (seconds % 3600) / 60;
+        int sec = seconds % 60;
+        if (h > 0) return String.format("%d:%02d:%02d", h, m, sec);
+        return String.format("%02d:%02d", m, sec);
+    }
+
+    private TextView jySkipValue() {
+        TextView tv = new TextView(getContext());
+        tv.setTextSize(12);
+        tv.setTextColor(0xFFFF5A2C);
+        tv.setGravity(android.view.Gravity.CENTER);
+        return tv;
+    }
+
+    private LinearLayout jySkipRow(String label, TextView value, OnClickListener onTake) {
+        LinearLayout row = new LinearLayout(getContext());
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        TextView name = new TextView(getContext());
+        name.setText(label);
+        name.setTextSize(13);
+        name.setTextColor(0xFFEEEEEE);
+        row.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        value.setText(PlayerUtils.stringForTime(
+                (label.startsWith("片头") ? jySkipStart() : jySkipEnd()) * 1000));
+        row.addView(value, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView take = new TextView(getContext());
+        take.setText("取当前");
+        take.setTextSize(11);
+        take.setTextColor(0xFFBBBBBB);
+        take.setGravity(android.view.Gravity.CENTER);
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(0x1AFFFFFF);
+        g.setCornerRadius(jyDp(4));
+        take.setBackground(g);
+        take.setPadding(jyDp(8), jyDp(4), jyDp(8), jyDp(4));
+        take.setOnClickListener(onTake);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, jyDp(26));
+        tlp.setMarginStart(jyDp(10));
+        row.addView(take, tlp);
+        return row;
+    }
+
+    private int jySkipStart() {
+        try {
+            return mPlayerConfig.getInt("st");
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private int jySkipEnd() {
+        try {
+            return mPlayerConfig.getInt("et");
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private void jyApplySkip(int st, int et) {
+        try {
+            mPlayerConfig.put("st", Math.max(0, st));
+            mPlayerConfig.put("et", Math.max(0, et));
+            updatePlayerCfgView();
+            listener.updatePlayerCfg();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    /** 统一把二级浮层从播放窗口右上角弹出来（anchor 只用来算「不能压到哪里」） */
+    public void jyShowPanel(com.github.tvbox.osc.ui.widget.JyPopPanel panel) {
+        if (panel == null || mActivity == null) return;
+        // 0.1.79s：这套抽屉只属于横屏大画面，竖屏小窗里不弹（否则会盖住详情页）
+        if (getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_PORTRAIT) {
+            return;
+        }
+        mHandler.removeCallbacks(mHideBottomRunnable);
+        panel.setOnDismiss(new Runnable() {
+            @Override
+            public void run() {
+                jyHoldBottom();
+            }
+        });
+        View playRoot = null;
+        try {
+            playRoot = mActivity.findViewById(R.id.rootView);
+        } catch (Throwable ignored) {
+        }
+        View row = jyPanelAnchor();
+        panel.showTopRight(playRoot != null ? playRoot : row, row);
+    }
+
+    /** 二级浮层的统一定位锚点：横屏第二行控件 */ 
+    public View jyPanelAnchor() {
+        if (jyRow2 != null) return jyRow2;
+        return mPlayerTimeResetBtn != null ? mPlayerTimeResetBtn : mFFwdBtn;
+    }
+
+    /** 二级页里改了弹幕开关，同步第二行的自绘开关 */
+    public void jySetDanmuSwitch(boolean on) {
+        if (mDanmuSwitch != null) mDanmuSwitch.setOn(on);
+    }
+
+    /** 倍速抽屉点选后立刻生效 */
+    public void jySetSpeed(float value) {
+        setPlaySpeed(value);
+        if (mFFwdTxt != null) mFFwdTxt.setText("倍速");
+    }
+
+    /** 聚映 0.1.79l：第二行图标按「墨迹等高」单独给尺寸，不再一律 24dp 画框 */
+    private void jySetIconSize(View box, int wDp, int hDp) {
+        if (box == null || !(box instanceof ViewGroup)) return;
+        View icon = ((ViewGroup) box).getChildAt(0);
+        if (icon == null) return;
+        ViewGroup.LayoutParams lp = icon.getLayoutParams();
+        int w = jyDp(wDp);
+        int h = jyDp(hDp);
+        if (lp == null) {
+            lp = new ViewGroup.LayoutParams(w, h);
+        } else {
+            lp.width = w;
+            lp.height = h;
+        }
+        icon.setLayoutParams(lp);
+    }
+
+    /** 聚映 0.1.79f：按 dp 缩放按钮内图标，并同步点击区宽度（横屏放大 1.5 倍用） */
+    private void jyScaleButton(View box, int iconDp, int boxWidthDp) {
+        jyScaleButton(box, iconDp, boxWidthDp, 0);
+    }
+
+    /** 只改高度（0 表示不改），用于竖屏/横屏之间复位进度行 */
+    private void jySetHeight(View v, int dp) {
+        if (v == null || dp <= 0) return;
+        ViewGroup.LayoutParams lp = v.getLayoutParams();
+        if (lp == null) return;
+        int h = xyz.doikki.videoplayer.util.PlayerUtils.dp2px(getContext(), dp);
+        if (lp.height != h) {
+            lp.height = h;
+            v.setLayoutParams(lp);
+        }
+    }
+
+    private void jyScaleButton(View box, int iconDp, int boxWidthDp, int boxHeightDp) {
+        if (box == null) return;
+        jySetHeight(box, boxHeightDp);
+        int icon = xyz.doikki.videoplayer.util.PlayerUtils.dp2px(getContext(), iconDp);
+        ViewGroup.LayoutParams lp = box.getLayoutParams();
+        if (lp != null && boxWidthDp > 0) {
+            int bw = xyz.doikki.videoplayer.util.PlayerUtils.dp2px(getContext(), boxWidthDp);
+            if (lp.width != bw) {
+                lp.width = bw;
+                box.setLayoutParams(lp);
+            }
+        }
+        if (box instanceof ViewGroup) {
+            View iconView = ((ViewGroup) box).getChildAt(0);
+            if (iconView != null) {
+                ViewGroup.LayoutParams ilp = iconView.getLayoutParams();
+                if (ilp == null) ilp = new ViewGroup.LayoutParams(icon, icon);
+                if (ilp.width != icon || ilp.height != icon) {
+                    ilp.width = icon;
+                    ilp.height = icon;
+                    iconView.setLayoutParams(ilp);
+                }
+            }
         }
     }
 
@@ -1204,6 +1805,9 @@ public class VodController extends BaseController {
 
         void showDanmuSetting();
 
+        /** 聚映 0.1.79：弹幕开关（图标即开关） */
+        void toggleDanmu(boolean open);
+
     }
 
     public void setListener(VodControlListener listener) {
@@ -1244,8 +1848,8 @@ public class VodController extends BaseController {
         } else {
             mTimeEnd.setText(getContext().getString(R.string.vod_ends_at) + " " + timeEnd.format(afterAdd));
         }
-        mCurrentTime.setText(PlayerUtils.stringForTimeVod(position));
-        mTotalTime.setText(PlayerUtils.stringForTimeVod(duration));
+        mCurrentTime.setText(PlayerUtils.stringForTimeVod((int) position, (int) duration));
+        mTotalTime.setText(PlayerUtils.stringForTimeVod((int) duration, (int) duration));
         seekTime.setText((PlayerUtils.stringForTime(position)) + " | " + (PlayerUtils.stringForTime(duration))); //右上角进度条时间显示
         if (duration > 0) {
             mSeekBar.setEnabled(true);
@@ -1400,6 +2004,7 @@ public class VodController extends BaseController {
     };
 
     public void hideBottom() {
+        com.github.tvbox.osc.ui.widget.JyPopPanel.dismissShowing();
         mHandler.removeMessages(1002);
         mHandler.sendEmptyMessage(1003);
         mHandler.removeCallbacks(mHideBottomRunnable);
@@ -1728,10 +2333,16 @@ public class VodController extends BaseController {
     }
 
     public void updateDanmuBtn(){
-        if(hasDanmu){
+        if (ScreenUtils.isTv(getContext())) {
+            if(hasDanmu){
+                mDanmuSetting.setVisibility(VISIBLE);
+            }else{
+                mDanmuSetting.setVisibility(GONE);
+            }
+        } else if (mDanmuSetting != null) {
+            // 聚映 0.1.79：手机端弹幕开关常驻在第二行，没有弹幕源时降透明度，不隐藏
             mDanmuSetting.setVisibility(VISIBLE);
-        }else{
-            mDanmuSetting.setVisibility(GONE);
+            mDanmuSetting.setAlpha(hasDanmu ? 1f : 0.35f);
         }
     }
 

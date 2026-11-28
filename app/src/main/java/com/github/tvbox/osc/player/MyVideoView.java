@@ -17,6 +17,8 @@ import xyz.doikki.videoplayer.player.VideoView;
 
 public class MyVideoView extends VideoView implements DrawHandler.Callback {
     private DanmakuView danmuView;
+    /** 聚映 0.1.79：记录弹幕是否已经 start() 过，没启动过时先 start(当前进度) 而不是 resume() */
+    private boolean danmuStarted = false;
 
     public MyVideoView(@NonNull Context context) {
         super(context, null);
@@ -53,7 +55,14 @@ public class MyVideoView extends VideoView implements DrawHandler.Callback {
     @Override
     public void start() {
         super.start();
-        if (haveDanmu()) danmuView.resume();
+        if (!haveDanmu()) return;
+        if (!danmuStarted) {
+            danmuView.seekTo(getCurrentPosition());
+            danmuView.start(getCurrentPosition());
+            danmuStarted = true;
+        } else {
+            danmuView.resume();
+        }
     }
 
     @Override
@@ -65,13 +74,19 @@ public class MyVideoView extends VideoView implements DrawHandler.Callback {
     @Override
     public void stopPlay() {
         super.stopPlay();
-        if (haveDanmu()) danmuView.stop();
+        if (haveDanmu()) {
+            danmuView.stop();
+            danmuStarted = false;
+        }
     }
 
     @Override
     public void release() {
         super.release();
-        if (haveDanmu()) danmuView.release();
+        if (haveDanmu()) {
+            danmuView.release();
+            danmuStarted = false;
+        }
     }
 
     private boolean haveDanmu() {
@@ -90,7 +105,10 @@ public class MyVideoView extends VideoView implements DrawHandler.Callback {
     public void prepared() {
         App.post(() -> {
             if (danmuView == null) return;
-            if (isPlaying() && danmuView.isPrepared()) danmuView.start(getCurrentPosition());
+            if (isPlaying() && danmuView.isPrepared() && !danmuStarted) {
+                danmuView.start(getCurrentPosition());
+                danmuStarted = true;
+            }
         });
     }
 

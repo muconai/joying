@@ -149,7 +149,10 @@ public class PlayActivity extends BaseActivity {
     private MyVideoView mVideoView;
     private TextView mPlayLoadTip;
     private ImageView mPlayLoadErr;
-    private ProgressBar mPlayLoading;
+    private View mPlayLoading;
+    private View mJyLoadBox;
+    /** 弹幕解析出来的真实条数：-1=还没解析，0=源里没有弹幕，>0=可用 */
+    private int jyDanmuCount = -1;
     private VodController mController;
     private SourceViewModel sourceViewModel;
     private Handler mHandler;
@@ -218,11 +221,41 @@ public class PlayActivity extends BaseActivity {
             executorService = Executors.newSingleThreadExecutor();
             executorService.execute(() -> {
                 mDanmuView.release();
-                mDanmuView.prepare(new Parser(danmuText), mDanmakuContext);
+                Parser parser = new Parser(danmuText);
+                mDanmuView.prepare(parser, mDanmakuContext);
+                int cnt = 0;
+                try {
+                    cnt = parser.getDanmakus() == null ? 0 : parser.getDanmakus().size();
+                } catch (Throwable ignored) {}
+                jyDanmuCount = cnt;
+                // 聚映 0.1.79：解析完必须真的 show()/start()，否则画面永远空（原来只 seekTo，绘制线程没启动）
+                final boolean prepared = mDanmuView.isPrepared();
+                final int finalCnt = cnt;
                 App.post(()->{
-                    if(mVideoView!=null && mVideoView.isPlaying()){
-                        mDanmuView.seekTo(mVideoView.getCurrentPosition());
+                    if (mDanmuView == null || !prepared) return;
+                    // 0.1.79：解析到 0 条说明源地址在、内容没有——别再谎报「正在渲染」
+                    if (finalCnt <= 0) {
+                        mDanmuView.setVisibility(View.GONE);
+                        if (mController != null) {
+                            mController.setHasDanmu(false);
+                            mController.updateDanmuBtn();
+                        }
+                        return;
                     }
+                    if (mController != null) {
+                        mController.setHasDanmu(true);
+                        mController.updateDanmuBtn();
+                    }
+                    if (TextUtils.isEmpty(danmuText) || !HawkUtils.getDanmuOpen()) {
+                        mDanmuView.setVisibility(View.GONE);
+                        return;
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode()) return;
+                    mDanmuView.setVisibility(View.VISIBLE);
+                    mDanmuView.show();
+                    long pos = mVideoView != null ? mVideoView.getCurrentPosition() : 0;
+                    mDanmuView.seekTo(pos);
+                    mDanmuView.start(pos);
                 });
             });
         }
@@ -252,6 +285,8 @@ public class PlayActivity extends BaseActivity {
         mPlayLoadTip = findViewById(R.id.play_load_tip);
         mPlayLoading = findViewById(R.id.play_loading);
         mPlayLoadErr = findViewById(R.id.play_load_error);
+        mJyLoadBox = findViewById(R.id.jy_load_box);
+        jyApplyLoadingSize();
         mController = new VodController(this);
         mController.setCanChangePosition(true);
         mController.setEnableInNormal(true);
@@ -286,8 +321,68 @@ public class PlayActivity extends BaseActivity {
 
             @Override
             public void showDanmuSetting() {
-                DanmuSettingDialog dialog = new DanmuSettingDialog(PlayActivity.this, mDanmuView);
-                dialog.show();
+                if (mController == null) return;
+                com.github.tvbox.osc.ui.widget.JyPopPanel panel =
+                        com.github.tvbox.osc.ui.widget.JyPlayerPanels.danmu(PlayActivity.this, mDanmuView, danmuText, jyDanmuCount,
+                                new com.github.tvbox.osc.ui.widget.JyPlayerPanels.DanmuSwitchCb() {
+                                    @Override
+                                    public void onSwitch(boolean open) {
+                                        if (mController != null) mController.jySetDanmuSwitch(open);
+                                        if (mDanmuView == null) return;
+                                        if (!open) {
+                                            try {
+                                                mDanmuView.pause();
+                                            } catch (Throwable ignored) {
+                                            }
+                                            mDanmuView.setVisibility(View.GONE);
+                                            return;
+                                        }
+                                        if (TextUtils.isEmpty(danmuText)) {
+                                            mDanmuView.setVisibility(View.GONE);
+                                            return;
+                                        }
+                                        mDanmuView.setVisibility(View.VISIBLE);
+                                        if (!mDanmuView.isPrepared()) {
+                                            setDanmuViewSettings(true);
+                                        } else {
+                                            try {
+                                                mDanmuView.show();
+                                                mDanmuView.resume();
+                                            } catch (Throwable ignored) {}
+                                        }
+                                    }
+                                });
+                mController.jyShowPanel(panel);
+            }
+
+            @Override
+            public void toggleDanmu(boolean open) {
+                HawkUtils.setDanmuOpen(open);
+                if (mDanmuView == null || mController == null) return;
+                mController.jySetDanmuSwitch(open);
+                if (!open) {
+                    // 0.1.79k：关弹幕只暂停并隐藏，不再 release 重解析，所以点下去不卡
+                    try {
+                        mDanmuView.pause();
+                    } catch (Throwable ignored) {
+                    }
+                    mDanmuView.setVisibility(View.GONE);
+                    return;
+                }
+                if (TextUtils.isEmpty(danmuText)) {
+                    mDanmuView.setVisibility(View.GONE);
+                    return;
+                }
+                mDanmuView.setVisibility(View.VISIBLE);
+                if (!mDanmuView.isPrepared()) {
+                    setDanmuViewSettings(true);
+                } else {
+                    try {
+                        mDanmuView.seekTo(mVideoView.getCurrentPosition());
+                        mDanmuView.resume();
+                    } catch (Throwable ignored) {
+                    }
+                }
             }
 
             @Override
@@ -384,82 +479,78 @@ public class PlayActivity extends BaseActivity {
     }
 
     void selectMySubtitle() throws Exception {
-        SubtitleDialog subtitleDialog = new SubtitleDialog(PlayActivity.this);
-
-        subtitleDialog.setSubtitleViewListener(new SubtitleDialog.SubtitleViewListener() {
-            @Override
-            public void setTextSize(int size) {
-                mController.mSubtitleView.setTextSize(size);
-            }
-
-            @Override
-            public void setSubtitleDelay(int milliseconds) {
-                mController.mSubtitleView.setSubtitleDelay(milliseconds);
-            }
-
-            @Override
-            public void selectInternalSubtitle() {
-                selectMyInternalSubtitle();
-            }
-
-            @Override
-            public void setTextStyle(int style) {
-                setSubtitleViewTextStyle(style);
-            }
-        });
-        subtitleDialog.setSearchSubtitleListener(new SubtitleDialog.SearchSubtitleListener() {
-            @Override
-            public void openSearchSubtitleDialog() {
-                SearchSubtitleDialog searchSubtitleDialog = new SearchSubtitleDialog(PlayActivity.this);
-                searchSubtitleDialog.setSubtitleLoader(new SearchSubtitleDialog.SubtitleLoader() {
-                    @Override
-                    public void loadSubtitle(SubtitleBean subtitle) {
-                        runOnUiThread(new Runnable() {
+        if (mController == null) return;
+        com.github.tvbox.osc.ui.widget.JyPopPanel panel =
+                com.github.tvbox.osc.ui.widget.JyPlayerPanels.subtitle(PlayActivity.this,
+                        SubtitleHelper.getTextSize(PlayActivity.this), SubtitleHelper.getTimeDelay(),
+                        new com.github.tvbox.osc.ui.widget.JyPlayerPanels.SubtitleCb() {
                             @Override
-                            public void run() {
-                                String zimuUrl = subtitle.getUrl();
-                                LOG.i("Remote SubtitleBean Url: " + zimuUrl);
-                                setSubtitle(zimuUrl); //设置字幕
-                                if (searchSubtitleDialog != null) {
-                                    searchSubtitleDialog.dismiss();
+                            public void internal() {
+                                selectMyInternalSubtitle();
+                            }
+
+                            @Override
+                            public void local() {
+                                new ChooserDialog(PlayActivity.this)
+                                        .withFilter(false, false, "srt", "ass", "scc", "stl", "ttml")
+                                        .withStartFile("/storage/emulated/0/Download")
+                                        .withChosenListener(new ChooserDialog.Result() {
+                                            @Override
+                                            public void onChoosePath(String path, File pathFile) {
+                                                LOG.i("Local SubtitleBean Path: " + path);
+                                                setSubtitle(path);//设置字幕
+                                            }
+                                        })
+                                        .build()
+                                        .show();
+                            }
+
+                            @Override
+                            public void search() {
+                                SearchSubtitleDialog searchSubtitleDialog = new SearchSubtitleDialog(PlayActivity.this);
+                                searchSubtitleDialog.setSubtitleLoader(new SearchSubtitleDialog.SubtitleLoader() {
+                                    @Override
+                                    public void loadSubtitle(SubtitleBean subtitle) {
+                                        runOnUiThread(new Runnable() {
+                                            @Override
+                                            public void run() {
+                                                String zimuUrl = subtitle.getUrl();
+                                                LOG.i("Remote SubtitleBean Url: " + zimuUrl);
+                                                setSubtitle(zimuUrl); //设置字幕
+                                                if (searchSubtitleDialog != null) {
+                                                    searchSubtitleDialog.dismiss();
+                                                }
+                                            }
+                                        });
+                                    }
+                                });
+                                if (mVodInfo.playFlag.contains("Ali") || mVodInfo.playFlag.contains("parse")) {
+                                    searchSubtitleDialog.setSearchWord(mVodInfo.playNote);
+                                } else {
+                                    searchSubtitleDialog.setSearchWord(mVodInfo.name);
                                 }
+                                searchSubtitleDialog.show();
+                            }
+
+                            @Override
+                            public void setSize(int size) {
+                                mController.mSubtitleView.setTextSize(size);
+                            }
+
+                            @Override
+                            public void setDelay(int deltaMillis) {
+                                mController.mSubtitleView.setSubtitleDelay(deltaMillis);
+                            }
+
+                            @Override
+                            public void setStyle(int delta) {
+                                int count = SubtitleHelper.getTextStyleSize();
+                                if (count <= 0) return;
+                                int cur = (SubtitleHelper.getTextStyle() + delta + count) % count;
+                                setSubtitleViewTextStyle(cur);
                             }
                         });
-                    }
-                });
-              /*  EventBus.getDefault().register(searchSubtitleDialog);
-                searchSubtitleDialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
-                	@Override
-                    public void onDismiss(DialogInterface dialog) {
-                        EventBus.getDefault().unregister(dialog);
-                    }
-                });*/
-                if (mVodInfo.playFlag.contains("Ali") || mVodInfo.playFlag.contains("parse")) {
-                    searchSubtitleDialog.setSearchWord(mVodInfo.playNote);
-                } else {
-                    searchSubtitleDialog.setSearchWord(mVodInfo.name);
-                }
-                searchSubtitleDialog.show();
-            }
-        });
-        subtitleDialog.setLocalFileChooserListener(new SubtitleDialog.LocalFileChooserListener() {
-            @Override
-            public void openLocalFileChooserDialog() {
-                new ChooserDialog(PlayActivity.this)
-                        .withFilter(false, false, "srt", "ass", "scc", "stl", "ttml")
-                        .withStartFile("/storage/emulated/0/Download")
-                        .withChosenListener(new ChooserDialog.Result() {
-                            @Override
-                            public void onChoosePath(String path, File pathFile) {
-                                LOG.i("Local SubtitleBean Path: " + path);
-                                setSubtitle(path);//设置字幕
-                            }
-                        })
-                        .build()
-                        .show();
-            }
-        });
-        subtitleDialog.show();
+        mController.jyShowPanel(panel);
     }
 
     void setSubtitleViewTextStyle(int style) {
@@ -575,59 +666,42 @@ public class PlayActivity extends BaseActivity {
             Toast.makeText(mContext, getString(R.string.vod_no_audio), Toast.LENGTH_SHORT).show();
             return;
         }
-        SelectDialog<TrackInfoBean> dialog = new SelectDialog<>(PlayActivity.this);
-        dialog.setTip(getString(R.string.vod_audio));
-        dialog.setAdapter(null, new SelectDialogAdapter.SelectDialogInterface<TrackInfoBean>() {
-            @Override
-            public void click(TrackInfoBean value, int pos) {
-                try {
-                    for (TrackInfoBean audio : bean) {
-                        audio.selected = audio.trackId == value.trackId;
-                    }
-                    mediaPlayer.pause();
-                    long progress = mediaPlayer.getCurrentPosition();//保存当前进度，ijk 切换轨道 会有快进几秒
-                    if (mediaPlayer instanceof IjkmPlayer) {
-                        ((IjkmPlayer) mediaPlayer).setTrack(value.trackId);
-                    }
-                    if (mediaPlayer instanceof EXOmPlayer) {
-                        ((EXOmPlayer) mediaPlayer).selectExoTrack(value);
-                    }
-                    if (mediaPlayer instanceof AndroidMediaPlayer) {
-                        ((AndroidMediaPlayer) mediaPlayer).setTrack(value.trackId);
-                    }
-                    new Handler().postDelayed(new Runnable() {
-                        @Override
-                        public void run() {
-                            mediaPlayer.seekTo(progress);
-                            mediaPlayer.start();
-                            mController.startProgress();
+        final java.util.List<TrackInfoBean> audioList = bean;
+        final com.github.tvbox.osc.ui.widget.JyPopPanel[] holder = new com.github.tvbox.osc.ui.widget.JyPopPanel[1];
+        holder[0] = com.github.tvbox.osc.ui.widget.JyPlayerPanels.audio(PlayActivity.this, audioList,
+                trackInfo.getAudioSelected(false),
+                new com.github.tvbox.osc.ui.widget.JyPlayerPanels.AudioCb() {
+                    @Override
+                    public void pick(TrackInfoBean value) {
+                        try {
+                            for (TrackInfoBean audio : audioList) {
+                                audio.selected = audio.trackId == value.trackId;
+                            }
+                            mediaPlayer.pause();
+                            long progress = mediaPlayer.getCurrentPosition();//保存当前进度，ijk 切换轨道 会有快进几秒
+                            if (mediaPlayer instanceof IjkmPlayer) {
+                                ((IjkmPlayer) mediaPlayer).setTrack(value.trackId);
+                            }
+                            if (mediaPlayer instanceof EXOmPlayer) {
+                                ((EXOmPlayer) mediaPlayer).selectExoTrack(value);
+                            }
+                            if (mediaPlayer instanceof AndroidMediaPlayer) {
+                                ((AndroidMediaPlayer) mediaPlayer).setTrack(value.trackId);
+                            }
+                            new Handler().postDelayed(new Runnable() {
+                                @Override
+                                public void run() {
+                                    mediaPlayer.seekTo(progress);
+                                    mediaPlayer.start();
+                                    mController.startProgress();
+                                }
+                            }, 800);
+                        } catch (Exception e) {
+                            LOG.e("切换音轨出错");
                         }
-                    }, 800);
-                    dialog.dismiss();
-                } catch (Exception e) {
-                    LOG.e("切换音轨出错");
-                }
-            }
-
-            @Override
-            public String getDisplay(TrackInfoBean val) {
-                String name = val.name.replace("AUDIO,", "");
-                name = name.replace("N/A,", "");
-                name = name.replace(" ", "");
-                return name + (StringUtils.isEmpty(val.language) ? "" : " " + val.language);
-            }
-        }, new DiffUtil.ItemCallback<TrackInfoBean>() {
-            @Override
-            public boolean areItemsTheSame(@NonNull @NotNull TrackInfoBean oldItem, @NonNull @NotNull TrackInfoBean newItem) {
-                return oldItem.trackId == newItem.trackId;
-            }
-
-            @Override
-            public boolean areContentsTheSame(@NonNull @NotNull TrackInfoBean oldItem, @NonNull @NotNull TrackInfoBean newItem) {
-                return oldItem.trackId == newItem.trackId;
-            }
-        }, bean, trackInfo.getAudioSelected(false));
-        dialog.show();
+                    }
+                });
+        mController.jyShowPanel(holder[0]);
     }
 
     void openMyVideo() {
@@ -639,6 +713,52 @@ public class PlayActivity extends BaseActivity {
         startActivity(Intent.createChooser(i, "Open Video with ..."));
     }
 
+    /**
+     * 聚映 0.1.79：加载提示按方向给尺寸——横屏 56dp 环 + 17sp 加粗，小窗 44dp + 15sp。
+     * 环已换成自绘 JyRingView（原 ProgressBar + PNG 旋转永远画不大），这里的宽高直接决定环直径。
+     */
+    private void jyApplyLoadingSize() {
+        if (mPlayLoading == null || mPlayLoadTip == null) return;
+        boolean landscape = getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        int ring = landscape ? 56 : 44;
+        float tip = landscape ? 17f : 15f;
+        int gap = landscape ? 18 : 14;
+        float d = getResources().getDisplayMetrics().density;
+        int ringPx = (int) (ring * d + 0.5f);
+        android.view.ViewGroup.LayoutParams lp = mPlayLoading.getLayoutParams();
+        if (lp != null) {
+            lp.width = ringPx;
+            lp.height = ringPx;
+            mPlayLoading.setLayoutParams(lp);
+        }
+        mPlayLoadTip.setTextSize(tip);
+        mPlayLoadTip.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        android.view.ViewGroup.LayoutParams tlp = mPlayLoadTip.getLayoutParams();
+        int gapPx = (int) (gap * d + 0.5f);
+        if (tlp instanceof android.widget.LinearLayout.LayoutParams) {
+            ((android.widget.LinearLayout.LayoutParams) tlp).topMargin = gapPx;
+            mPlayLoadTip.setLayoutParams(tlp);
+        } else if (tlp instanceof android.widget.FrameLayout.LayoutParams) {
+            ((android.widget.FrameLayout.LayoutParams) tlp).topMargin = gapPx;
+            mPlayLoadTip.setLayoutParams(tlp);
+        }
+        if (mJyLoadBox != null) {
+            int padH = (int) ((landscape ? 30 : 20) * d + 0.5f);
+            int padV = (int) ((landscape ? 20 : 14) * d + 0.5f);
+            mJyLoadBox.setPadding(padH, padV, padH, padV);
+        }
+    }
+
+    /** 三个子 view 谁显谁隐决定整块底托显隐，避免出现「空底托」或「文字没底」 */
+    private void jySyncLoadBox() {
+        if (mJyLoadBox == null) return;
+        boolean show = (mPlayLoading != null && mPlayLoading.getVisibility() == View.VISIBLE)
+                || (mPlayLoadErr != null && mPlayLoadErr.getVisibility() == View.VISIBLE)
+                || (mPlayLoadTip != null && mPlayLoadTip.getVisibility() == View.VISIBLE);
+        mJyLoadBox.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
     void setTip(String msg, boolean loading, boolean err) {
         runOnUiThread(new Runnable() { //影魔 解决解析偶发闪退
             @Override
@@ -647,6 +767,7 @@ public class PlayActivity extends BaseActivity {
                 mPlayLoadTip.setVisibility(View.VISIBLE);
                 mPlayLoading.setVisibility(loading ? View.VISIBLE : View.GONE);
                 mPlayLoadErr.setVisibility(err ? View.VISIBLE : View.GONE);
+                jySyncLoadBox();
             }
         });
     }
@@ -655,6 +776,7 @@ public class PlayActivity extends BaseActivity {
         mPlayLoadTip.setVisibility(View.GONE);
         mPlayLoading.setVisibility(View.GONE);
         mPlayLoadErr.setVisibility(View.GONE);
+        jySyncLoadBox();
     }
 
     void errorWithRetry(String err, boolean finish) {
@@ -1054,8 +1176,10 @@ public class PlayActivity extends BaseActivity {
 
     private void checkDanmu(String danmu) {
         danmuText = danmu;
+        jyDanmuCount = -1;
         mDanmuView.release();
-        mDanmuView.setVisibility(TextUtils.isEmpty(danmuText) || !HawkUtils.getDanmuOpen() ? View.GONE : View.VISIBLE);
+        // 0.1.79：先藏起来，等 prepare 成功、start() 之后再显示，避免「先亮个空弹幕层」
+        mDanmuView.setVisibility(View.GONE);
         if (TextUtils.isEmpty(danmuText)
                 || !HawkUtils.getDanmuOpen()
                 || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode())) return;
@@ -1223,6 +1347,13 @@ public class PlayActivity extends BaseActivity {
     @Override
     public void onConfigurationChanged(@androidx.annotation.NonNull android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        // 0.1.79s：方向一变就收掉右侧抽屉
+        try {
+            com.github.tvbox.osc.ui.widget.JyPopPanel.dismissShowing();
+        } catch (Throwable ignored) {
+        }
+        // 聚映 0.1.79：加载环与提示随方向重算（横屏 40dp / 小窗 30dp）
+        jyApplyLoadingSize();
         // 聚映 0.1.71：横竖屏切换后刷新控制条（竖屏不显示时间）
         if (mController != null) {
             mController.setPortraitUi(newConfig.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT);

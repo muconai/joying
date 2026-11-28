@@ -15,7 +15,7 @@
     <item android:id="@android:id/progress">
         <clip>
             <shape>
-                <solid android:color="?attr/color_theme" />
+                <solid android:color="#FF5A2C" />
             </shape>
         </clip>
     </item>

@@ -123,6 +123,8 @@ public class DetailActivity extends BaseActivity {
     private android.widget.TextView jyAllCount;
     private TvRecyclerView jyAllFlagView;
     private TvRecyclerView jyAllListView;
+    /** 选集抽屉里「正在播」的那一行，抽屉展开时把它滚到正中 */
+    private View jyEpCurrentRow;
     private SeriesFlagAdapter jyAllFlagAdapter;
     private JySeriesRowAdapter jyAllSeriesAdapter;
     private TextView tvDesc;
@@ -559,15 +561,16 @@ public class DetailActivity extends BaseActivity {
         tvSort.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (vodInfo != null && vodInfo.seriesMap.size() > 0) {
+                List<VodInfo.VodSeries> jySortList = jySeries();
+                if (jySortList != null && !jySortList.isEmpty()) {
                     vodInfo.reverseSort = !vodInfo.reverseSort;
                     preFlag = "";
-                    if (vodInfo.seriesMap.get(vodInfo.playFlag).size() > vodInfo.getplayIndex()) {
-                        vodInfo.seriesMap.get(vodInfo.playFlag).get(vodInfo.getplayIndex()).selected = false;
+                    if (jySortList.size() > vodInfo.getplayIndex()) {
+                        jySortList.get(vodInfo.getplayIndex()).selected = false;
                     }
                     vodInfo.reverse();
-                    if (vodInfo.seriesMap.get(vodInfo.playFlag).size() > vodInfo.getplayIndex()) {
-                        vodInfo.seriesMap.get(vodInfo.playFlag).get(vodInfo.getplayIndex()).selected = true;
+                    if (jySortList.size() > vodInfo.getplayIndex()) {
+                        jySortList.get(vodInfo.getplayIndex()).selected = true;
                     }
                     refreshList();
                     insertVod(firstsourceKey, vodInfo);
@@ -711,7 +714,13 @@ public class DetailActivity extends BaseActivity {
                 //获取剪切板管理器
                 ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                 //设置内容到剪切板
-                cm.setPrimaryClip(ClipData.newPlainText(null, vodInfo.seriesMap.get(vodInfo.playFlag).get(vodInfo.getplayIndex()).url));
+                List<VodInfo.VodSeries> jyUrlList = jySeries();
+                if (jyUrlList == null || jyUrlList.isEmpty()) {
+                    Toast.makeText(DetailActivity.this, "该片源暂无播放数据", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                int jyUrlIndex = Math.min(vodInfo.getplayIndex(), jyUrlList.size() - 1);
+                cm.setPrimaryClip(ClipData.newPlainText(null, jyUrlList.get(jyUrlIndex).url));
                 Toast.makeText(DetailActivity.this, getString(R.string.det_url), Toast.LENGTH_SHORT).show();
             }
         });
@@ -764,7 +773,8 @@ public class DetailActivity extends BaseActivity {
             @Override
             public void onItemClick(BaseQuickAdapter adapter, View view, int position) {
                 FastClickCheckUtil.check(view);
-                if (vodInfo != null && vodInfo.seriesMap.get(vodInfo.playFlag).size() > 0) {
+                List<VodInfo.VodSeries> jyClickList = jySeries();
+                if (jyClickList != null && !jyClickList.isEmpty()) {
                     boolean reload = false;
                     if (vodInfo.getplayIndex() != GroupIndex * GroupCount + position) {
                         for (int i = 0; i < seriesAdapter.getData().size(); i++) {
@@ -837,7 +847,12 @@ public class DetailActivity extends BaseActivity {
     }
 
     private void jumpToPlay() {
-        if (vodInfo != null && vodInfo.seriesMap.get(vodInfo.playFlag).size() > 0) {
+        List<VodInfo.VodSeries> jyPlayList = jySeries();
+        if (jyPlayList == null || jyPlayList.isEmpty()) {
+            Toast.makeText(this, "该片源暂无播放数据", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (jyPlayList != null && !jyPlayList.isEmpty()) {
             if (jyPhone) {
                 jyStarted = true;
                 llPlayerFragmentContainer.setVisibility(View.VISIBLE);
@@ -884,22 +899,28 @@ public class DetailActivity extends BaseActivity {
         }
     }
 
+    /** 聚映 0.1.80：片源没有选集数据时 seriesMap/playFlag 可能为 null，统一在这里判空 */
+    private List<VodInfo.VodSeries> jySeries() {
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) return null;
+        return vodInfo.seriesMap.get(vodInfo.playFlag);
+    }
+
     private void refreshList() {
         try {
-            if (vodInfo.seriesMap.get(vodInfo.playFlag).size() <= vodInfo.getplayIndex()) {
+            List<VodInfo.VodSeries> jyRefreshList = jySeries();
+            if (jyRefreshList == null || jyRefreshList.isEmpty()) return;
+            if (jyRefreshList.size() <= vodInfo.getplayIndex()) {
                 vodInfo.playIndex = 0;
             }
-            if (vodInfo.seriesMap.get(vodInfo.playFlag) != null) {
-                int playIndex = this.vodInfo.getplayIndex();
-                if (vodInfo.seriesMap.get(vodInfo.playFlag).size() >= playIndex) {
-                    vodInfo.seriesMap.get(vodInfo.playFlag).get(playIndex).selected = true;
-                } else {
-                    // 到了这里说明当前选中的播放源总播放集数 小于 上次选中的播放源的总集数
-                    vodInfo.playGroup = 0;
-                }
+            int playIndex = this.vodInfo.getplayIndex();
+            if (jyRefreshList.size() > playIndex) {
+                jyRefreshList.get(playIndex).selected = true;
+            } else {
+                // 到了这里说明当前选中的播放源总播放集数 小于 上次选中的播放源的总集数
+                vodInfo.playGroup = 0;
             }
 
-            List<VodInfo.VodSeries> list = vodInfo.seriesMap.get(vodInfo.playFlag);
+            List<VodInfo.VodSeries> list = jyRefreshList;
             int index = 0;
             for (VodInfo.VodSeries vodSeries : list) {
                 index++;
@@ -1667,6 +1688,11 @@ public class DetailActivity extends BaseActivity {
     @Override
     public void onConfigurationChanged(android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        // 0.1.79s：横竖屏切换先收掉右侧抽屉，避免浮层留在旧坐标上
+        try {
+            com.github.tvbox.osc.ui.widget.JyPopPanel.dismissShowing();
+        } catch (Throwable ignored) {
+        }
         if (jyPhone && !jyLandscape) {
             jyApplyCoverHeight();
             jyWatchVideoRatio();
@@ -2269,6 +2295,283 @@ public class DetailActivity extends BaseActivity {
         });
     }
 
+    // ===================== 聚映 0.1.79：播放页右侧「选集」抽屉 =====================
+
+    private int jyPanelDp(int v) {
+        return (int) (getResources().getDisplayMetrics().density * v + 0.5f);
+    }
+
+    private com.github.tvbox.osc.ui.widget.JyPopPanel jyEpPanel;
+
+    public void jyShowEpisodePanel(View anchor) {
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) return;
+        final java.util.List<VodInfo.VodSeries> list = vodInfo.seriesMap.get(vodInfo.playFlag);
+        if (list == null || list.isEmpty()) return;
+
+        jyEpPanel = new com.github.tvbox.osc.ui.widget.JyPopPanel(this,
+                com.github.tvbox.osc.ui.widget.JyPopPanel.WIDTH_DP);
+        final com.github.tvbox.osc.ui.widget.JyPopPanel panel = jyEpPanel;
+        panel.setHeader("选集", "共 " + list.size() + " 集");
+        jyFillEpisodeHeader(panel);
+        jyFillEpisodeBody(panel);
+        // 0.1.79l：和其它二级页一样，从播放窗口右上角展开
+        if (playFragment != null && playFragment.getVodController() != null) {
+            playFragment.getVodController().jyShowPanel(panel);
+        } else {
+            panel.showRight(anchor);
+        }
+        // 0.1.79：默认落在「正在播」的那一集上（居中），不再永远从第 1 集开始
+        panel.scrollBodyToCenter(jyEpCurrentRow);
+    }
+
+    /** 标题与副标题：共 N 集 · 当前第 X 集（排序胶囊放到「剧集」分段行右侧，跟参考图一致） */
+    private void jyFillEpisodeHeader(com.github.tvbox.osc.ui.widget.JyPopPanel panel) {
+        if (vodInfo == null || vodInfo.playFlag == null) return;
+        java.util.List<VodInfo.VodSeries> list = vodInfo.seriesMap.get(vodInfo.playFlag);
+        int cur = vodInfo.getplayIndex() + 1;
+        if (list != null && cur < 1) cur = 1;
+        panel.setSubtitle("共 " + (list == null ? 0 : list.size()) + " 集 · 当前第 " + cur
+                + " 集 · " + (vodInfo.playFlag == null ? "" : vodInfo.playFlag));
+        panel.getHeaderActions().removeAllViews();
+    }
+
+    /** 浮层内容：多线路 chips + 「剧集」分段（右侧正序/倒序胶囊）+ 全集卡片行 */
+    private void jyFillEpisodeBody(com.github.tvbox.osc.ui.widget.JyPopPanel panel) {
+        if (vodInfo == null || vodInfo.playFlag == null) return;
+        final java.util.List<VodInfo.VodSeries> list = vodInfo.seriesMap.get(vodInfo.playFlag);
+        if (list == null) return;
+
+        LinearLayout body = panel.getBody();
+        body.removeAllViews();
+
+        // 线路 chips（0.1.79r：线路多时超宽，改成横向可滑动，滑到最右能看到最后一条线路）
+        if (vodInfo.seriesFlags != null && vodInfo.seriesFlags.size() > 1) {
+            android.widget.HorizontalScrollView hsv = new android.widget.HorizontalScrollView(this);
+            hsv.setHorizontalScrollBarEnabled(false);
+            hsv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            hsv.setFillViewport(true);
+
+            LinearLayout flags = new LinearLayout(this);
+            flags.setOrientation(LinearLayout.HORIZONTAL);
+            flags.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            for (final VodInfo.VodSeriesFlag flag : vodInfo.seriesFlags) {
+                boolean on = flag.name != null && flag.name.equals(vodInfo.playFlag);
+                TextView chip = jyEpisodeChip(flag.name, on);
+                chip.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        panel.dismiss();
+                        jySwitchFlagFromPanel(flag.name);
+                    }
+                });
+                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, jyPanelDp(26));
+                clp.setMarginEnd(jyPanelDp(6));
+                flags.addView(chip, clp);
+            }
+            hsv.addView(flags, new android.widget.FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            flp.topMargin = jyPanelDp(12);
+            body.addView(hsv, flp);
+
+            // 选中线路若在可视区外，进入面板时自动滚到能看见的位置
+            final android.widget.HorizontalScrollView sc = hsv;
+            final LinearLayout fl = flags;
+            sc.post(new Runnable() {
+                @Override
+                public void run() {
+                    for (int i = 0; i < fl.getChildCount(); i++) {
+                        View ch = fl.getChildAt(i);
+                        if (ch instanceof TextView && ((TextView) ch).getCurrentTextColor() == 0xFFFFFFFF) {
+                            int left = ch.getLeft() - jyPanelDp(8);
+                            sc.smoothScrollTo(Math.max(0, left), 0);
+                            break;
+                        }
+                    }
+                }
+            });
+        }
+
+        // 「剧集 ——— 正序⇅」
+        LinearLayout sec = new LinearLayout(this);
+        sec.setOrientation(LinearLayout.HORIZONTAL);
+        sec.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, jyPanelDp(24));
+        slp.topMargin = jyPanelDp(12);
+        slp.bottomMargin = jyPanelDp(8);
+        sec.setLayoutParams(slp);
+
+        TextView lbl = new TextView(this);
+        lbl.setText("剧集");
+        lbl.setTextSize(10.5f);
+        lbl.setTextColor(0xFF9E9893);
+        lbl.setLetterSpacing(0.12f);
+        sec.addView(lbl, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        View line = new View(this);
+        line.setBackgroundColor(0x1FFFFFFF);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(0, jyPanelDp(1), 1f);
+        llp.setMarginStart(jyPanelDp(8));
+        sec.addView(line, llp);
+
+        boolean desc = vodInfo.reverseSort;
+        TextView sort = new TextView(this);
+        sort.setText(desc ? "倒序" : "正序");
+        sort.setTextSize(10.5f);
+        sort.setTextColor(0xFF8C7466);
+        sort.setGravity(android.view.Gravity.CENTER);
+        sort.setBackgroundResource(R.drawable.jy_sort_pill);
+        sort.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.jy_ic_sort_arrows, 0, 0, 0);
+        sort.setCompoundDrawablePadding(jyPanelDp(3));
+        sort.setPadding(jyPanelDp(8), 0, jyPanelDp(8), 0);
+        sort.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                jyToggleEpisodeOrder(panel);
+            }
+        });
+        LinearLayout.LayoutParams sortLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, jyPanelDp(22));
+        sortLp.setMarginStart(jyPanelDp(8));
+        sec.addView(sort, sortLp);
+        body.addView(sec);
+
+        int current = vodInfo.getplayIndex();
+        jyEpCurrentRow = null;
+        for (int i = 0; i < list.size(); i++) {
+            VodInfo.VodSeries series = list.get(i);
+            boolean on = i == current;
+            String nm = series.name;
+            if (nm == null || nm.trim().length() == 0) nm = "第 " + (i + 1) + " 集";
+
+            LinearLayout row = com.github.tvbox.osc.ui.widget.JyPlayerPanels
+                    .cardRow(this, nm, on, "播放 ›", "在播");
+            if (on) jyEpCurrentRow = row;
+            final String seriesUrl = series.url;
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    panel.dismiss();
+                    // 用 url 找下标：正序/倒序切过之后下标会变，按 url 定位最稳
+                    java.util.List<VodInfo.VodSeries> cur = vodInfo.seriesMap.get(vodInfo.playFlag);
+                    int idx = -1;
+                    for (int k = 0; cur != null && k < cur.size(); k++) {
+                        if (cur.get(k).url != null && cur.get(k).url.equals(seriesUrl)) {
+                            idx = k;
+                            break;
+                        }
+                    }
+                    if (idx >= 0) jyPlaySeriesFromPanel(idx);
+                }
+            });
+            body.addView(row);
+        }
+    }
+
+    /** 正序 / 倒序：只把数据反过来 + 原地重排浮层，不关闭、不重开 */
+    private void jyToggleEpisodeOrder(com.github.tvbox.osc.ui.widget.JyPopPanel panel) {
+        if (vodInfo == null || vodInfo.playFlag == null) return;
+        java.util.List<VodInfo.VodSeries> list = vodInfo.seriesMap.get(vodInfo.playFlag);
+        if (list == null || list.size() == 0) return;
+
+        int old = vodInfo.getplayIndex();
+        if (old < 0 || old >= list.size()) old = 0;
+        for (VodInfo.VodSeries series : list) series.selected = false;
+
+        vodInfo.reverseSort = !vodInfo.reverseSort;
+        preFlag = "";
+        vodInfo.reverse();
+
+        int newIdx = list.size() - 1 - old;
+        if (newIdx < 0) newIdx = 0;
+        if (newIdx >= list.size()) newIdx = list.size() - 1;
+        vodInfo.playIndex = newIdx;
+        vodInfo.playGroup = 0;
+        GroupIndex = 0;
+        list.get(newIdx).selected = true;
+
+        updateSortButtonText();
+        jyFillEpisodeHeader(panel);
+        jyFillEpisodeBody(panel);
+        panel.update();
+        // 详情页自己的选集列表同步一下（不弹窗、不重开、不打断播放）
+        try {
+            refreshList();
+            insertVod(firstsourceKey, vodInfo);
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+    }
+
+    private TextView jyOrderChip(String text, boolean on) {
+        TextView chip = new TextView(this);
+        chip.setText(text);
+        chip.setTextSize(10.5f);
+        chip.setTextColor(on ? 0xFFFFFFFF : 0xFFC9C9C9);
+        chip.setGravity(android.view.Gravity.CENTER);
+        chip.setPadding(jyPanelDp(8), 0, jyPanelDp(8), 0);
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(on ? 0xFFFF5A2C : 0x22FFFFFF);
+        g.setCornerRadius(jyPanelDp(9));
+        chip.setBackground(g);
+        return chip;
+    }
+
+    private TextView jyEpisodeChip(String text, boolean on) {
+        TextView chip = new TextView(this);
+        chip.setText(text);
+        chip.setTextSize(11);
+        chip.setTextColor(on ? 0xFFFFFFFF : 0xFFD9D4CF);
+        chip.setGravity(android.view.Gravity.CENTER);
+        chip.setPadding(jyPanelDp(12), 0, jyPanelDp(12), 0);
+        if (on) chip.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(on ? 0xFFFF5A2C : 0xFF2A2A2C);
+        g.setCornerRadius(jyPanelDp(13));
+        chip.setBackground(g);
+        return chip;
+    }
+
+    /** 抽屉里点一集：直接切集并继续横屏播放 */
+    private void jyPlaySeriesFromPanel(int index) {
+        if (vodInfo == null || vodInfo.seriesMap == null) return;
+        java.util.List<VodInfo.VodSeries> list = vodInfo.seriesMap.get(vodInfo.playFlag);
+        if (list == null || index < 0 || index >= list.size()) return;
+        if (index == vodInfo.getplayIndex()) return;
+        for (VodInfo.VodSeries series : list) series.selected = false;
+        list.get(index).selected = true;
+        vodInfo.playIndex = index;
+        vodInfo.playGroup = 0;
+        GroupIndex = 0;
+        preFlag = "";
+        refreshList();
+        insertVod(firstsourceKey, vodInfo);
+        jumpToPlay();
+    }
+
+    /** 抽屉里切线路 */
+    private void jySwitchFlagFromPanel(String flag) {
+        if (vodInfo == null || flag == null || flag.equals(vodInfo.playFlag)) return;
+        if (vodInfo.seriesMap == null || !vodInfo.seriesMap.containsKey(flag)) return;
+        vodInfo.playFlag = flag;
+        vodInfo.playIndex = 0;
+        vodInfo.playGroup = 0;
+        GroupIndex = 0;
+        preFlag = "";
+        if (vodInfo.seriesFlags != null) {
+            for (VodInfo.VodSeriesFlag f : vodInfo.seriesFlags) {
+                f.selected = f.name != null && f.name.equals(flag);
+            }
+        }
+        refreshList();
+        insertVod(firstsourceKey, vodInfo);
+        jumpToPlay();
+    }
+
     /** 聚映 0.1.33：手机端点旋转 -> 直接进横屏全屏播放（不再走竖屏全屏） */
     public boolean isJyLandscape() {
         return jyLandscape;
@@ -2317,6 +2620,11 @@ public class DetailActivity extends BaseActivity {
             return;
         }
         jyLandscape = false;
+        // 0.1.79s：退出横屏前先把右侧抽屉收掉，否则会漂在竖屏详情页上
+        try {
+            com.github.tvbox.osc.ui.widget.JyPopPanel.dismissShowing();
+        } catch (Throwable ignored) {
+        }
         jyApplyLandscapeUi(false);
         jyBigBackVisible(false);
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);

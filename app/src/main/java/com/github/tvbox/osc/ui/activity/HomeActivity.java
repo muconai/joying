@@ -188,6 +188,8 @@ public class HomeActivity extends BaseActivity {
 
     // takagen99: Added to allow read string
     public static Resources getRes() {
+        // 聚映 0.1.80：进程被重建、HomeActivity 尚未 init 时兜底到 Application 资源
+        if (res == null && App.getInstance() != null) res = App.getInstance().getResources();
         return res;
     }
 

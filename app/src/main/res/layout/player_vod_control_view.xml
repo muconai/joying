@@ -11,14 +11,14 @@
     <LinearLayout
         android:id="@+id/top_container"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="44dp"
         android:layout_gravity="top"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingLeft="58dp"
-        android:paddingTop="8dp"
+        android:paddingTop="0dp"
         android:paddingRight="14dp"
-        android:paddingBottom="8dp"
+        android:paddingBottom="0dp"
         android:tag="top_container">
 
         <TextView
@@ -44,6 +44,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:tag="tv_resolution"
+            android:visibility="gone"
             android:textColor="@color/color_FFFFFF_70"
             android:textSize="14sp" />
 
@@ -86,8 +87,9 @@
     <LinearLayout
         android:id="@+id/top_container_hide"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="44dp"
         android:layout_gravity="top"
+        android:gravity="center_vertical"
         android:tag="top_container_hide"
         android:visibility="gone">
 
@@ -139,7 +141,7 @@
         android:layout_height="44dp"
         android:layout_gravity="top|left"
         android:layout_marginStart="8dp"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="0dp"
         android:clickable="true"
         android:focusable="true"
         android:gravity="center"
@@ -636,14 +638,14 @@
         <LinearLayout
             android:id="@+id/vod_control_bar"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="32dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <LinearLayout
                 android:id="@+id/play_pause"
                 android:layout_width="34dp"
-                android:layout_height="56dp"
+                android:layout_height="32dp"
                 android:gravity="center">
 
                 <ImageView
@@ -657,7 +659,7 @@
             <LinearLayout
                 android:id="@+id/play_next"
                 android:layout_width="34dp"
-                android:layout_height="56dp"
+                android:layout_height="32dp"
                 android:gravity="center">
 
                 <ImageView
@@ -696,7 +698,8 @@
                     android:layout_marginStart="8dp"
                     android:text="00:00"
                     android:textColor="@color/color_FFFFFF"
-                    android:textSize="11sp" />
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -711,13 +714,14 @@
                     android:layout_height="wrap_content"
                     android:text="00:00"
                     android:textColor="@color/color_FFFFFF_80"
-                    android:textSize="11sp" />
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <TextView
                 android:id="@+id/jyMoreBtn"
                 android:layout_width="wrap_content"
-                android:layout_height="56dp"
+                android:layout_height="32dp"
                 android:layout_marginStart="12dp"
                 android:gravity="center"
                 android:text="更多"
@@ -727,7 +731,7 @@
             <LinearLayout
                 android:id="@+id/landscape_portrait"
                 android:layout_width="42dp"
-                android:layout_height="56dp"
+                android:layout_height="32dp"
                 android:layout_marginStart="2dp"
                 android:gravity="center"
                 android:orientation="horizontal">
@@ -738,6 +742,47 @@
                     android:layout_height="24dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/htov" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 聚映 0.1.79：手机横屏第二行常驻控件（弹幕开关 / 缩放 / 字幕 / 音轨 / 内核 / 硬解 / 跳片 | 倍速 / 选集）
+             里面的图标控件运行时从 jyUtilityRow 里挪过来，保留原有点击逻辑 -->
+        <LinearLayout
+            android:id="@+id/jyRow2"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="2dp"
+            android:paddingRight="2dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/jyRow2Left"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal" />
+
+            <LinearLayout
+                android:id="@+id/jyRow2Right"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="end|center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/jyEpisodeBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:gravity="center"
+                    android:paddingLeft="26dp"
+                    android:paddingRight="0dp"
+                    android:text="选集"
+                    android:textColor="@color/color_FFFFFF"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
 

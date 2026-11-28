@@ -216,19 +216,6 @@ public class ApiConfig {
                     @Override
                     public void onError(Response<String> response) {
                         super.onError(response);
-                        // 聚映：内置订阅地址拉不到时，用打包在 assets 里的同一份配置兜底
-                        try {
-                            java.io.InputStream is = App.getInstance().getAssets().open("jy_default_source.json");
-                            java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(is, "UTF-8"));
-                            StringBuilder sb = new StringBuilder();
-                            String line;
-                            while ((line = br.readLine()) != null) sb.append(line).append("\n");
-                            br.close();
-                            parseJson(apiUrl, sb.toString());
-                            callback.success();
-                            return;
-                        } catch (Throwable ignored) {
-                        }
                         if (cache.exists()) {
                             try {
                                 parseJson(apiUrl, cache);
